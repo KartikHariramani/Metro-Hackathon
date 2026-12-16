@@ -1,8 +1,8 @@
-# SpareRoute — REST API Specification (`API_DOCUMENTATION.md`)
+# UdyogMitra (उद्योगमित्र) — REST API Specification (`API_DOCUMENTATION.md`)
 
-> **Base URL:** `/api/v1`  
+> **Base URL:** `/api/v1` (Independent `backend/` Express + TypeScript service)  
 > **Protocol:** HTTPS (REST JSON) + WSS (Socket.IO for real-time updates)  
-> **Authentication:** JWT Bearer Token (`Authorization: Bearer <accessToken>`) + HTTP-only Refresh Cookie (`sr_refresh_token`)
+> **Authentication:** Supabase Auth JWT Bearer Token (`Authorization: Bearer <accessToken>`) validated via `supabaseAdmin.auth.getUser(token)`
 
 ---
 

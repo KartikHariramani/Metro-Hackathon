@@ -1,0 +1,207 @@
+import React, { useEffect, useState } from 'react';
+import { LayoutDashboard, Navigation, Route, Truck, Wallet } from 'lucide-react';
+import { DashboardLayout } from '../../layouts/DashboardLayout';
+import {
+  Button,
+  ContentCard,
+  EmptyState,
+  ErrorState,
+  FormField,
+  LoadingState,
+  PageHeading,
+  StatCard,
+  StatusBadge,
+} from '../../components/ui/DesignSystem';
+import { api } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { DeliveryOfferItem } from '../../types';
+
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { id: 'routes', label: 'My Routes', icon: <Route className="w-4 h-4" /> },
+  { id: 'opportunities', label: 'Delivery Opportunities', icon: <Navigation className="w-4 h-4" /> },
+  { id: 'active', label: 'Active Deliveries', icon: <Truck className="w-4 h-4" /> },
+];
+
+export const DriverDashboard: React.FC = () => {
+  const { driver, refreshProfile } = useAuth();
+  const [activeNav, setActiveNav] = useState('overview');
+  const [offers, setOffers] = useState<DeliveryOfferItem[]>([]);
+  const [activeDeliveries, setActiveDeliveries] = useState<
+    Array<{ id: string; status: string; pickup_zone_label: string; dropoff_zone_label: string; driver_payout_amount: number }>
+  >([]);
+  const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const [originAddress, setOriginAddress] = useState('Hingna MIDC, Nagpur');
+  const [destinationAddress, setDestinationAddress] = useState('Butibori MIDC via MIHAN');
+  const [maxDetourKm, setMaxDetourKm] = useState('15');
+  const [availableWeightKg, setAvailableWeightKg] = useState('200');
+
+  const fetchAll = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [offersRes, activeRes] = await Promise.all([
+        api.get('/deliveries/offers').catch(() => ({ data: { data: { offers: [] } } })),
+        api.get('/deliveries/active').catch(() => ({ data: { data: { deliveries: [] } } })),
+      ]);
+      setOffers(offersRes.data.data.offers || []);
+      setActiveDeliveries(activeRes.data.data.deliveries || []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAll();
+  }, []);
+
+  const handlePublishRoute = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    try {
+      await api.post('/driver-routes', {
+        originAddress,
+        originCoordinates: [78.995, 21.105],
+        destinationAddress,
+        destinationCoordinates: [79.002, 20.93],
+        departureTime: new Date(Date.now() + 15 * 60000).toISOString(),
+        estimatedArrivalTime: new Date(Date.now() + 120 * 60000).toISOString(),
+        maxDetourKm: Number(maxDetourKm),
+        availableWeightKg: Number(availableWeightKg),
+        availableVolumeCm3: 500000,
+      });
+      setNotice('Route published! Matching compatible deliveries...');
+      setActiveNav('opportunities');
+      fetchAll();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setError(msg || 'Failed to publish route');
+    }
+  };
+
+  const handleAccept = async (offerItem: DeliveryOfferItem) => {
+    setError('');
+    try {
+      await api.post(`/deliveries/${offerItem.deliveryId}/accept`, {
+        driverRouteId: offerItem.offer.driverRouteId,
+      });
+      setNotice('Delivery assigned! Proceed to supplier pickup.');
+      setActiveNav('active');
+      fetchAll();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setError(msg || 'Could not accept delivery');
+    }
+  };
+
+  const handleOtp = async (deliveryId: string, action: 'confirm-pickup' | 'confirm-delivery') => {
+    setError('');
+    try {
+      await api.post(`/deliveries/${deliveryId}/${action}`, { otp: otpInputs[deliveryId] || '' });
+      setNotice(action === 'confirm-pickup' ? 'Pickup verified!' : 'Delivery verified & earnings credited!');
+      refreshProfile();
+      fetchAll();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setError(msg || 'OTP verification failed');
+    }
+  };
+
+  return (
+    <DashboardLayout navItems={NAV_ITEMS} activeNav={activeNav} onSelectNav={setActiveNav}>
+      <PageHeading
+        eyebrow="DELIVERY PARTNER PORTAL"
+        title="Route-Matched Logistics & Earnings"
+        subtitle="Publish your planned journey and earn incremental income on compatible industrial deliveries."
+      />
+
+      {error && <div className="mb-4"><ErrorState message={error} onRetry={fetchAll} /></div>}
+      {notice && <div className="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">{notice}</div>}
+      {loading && <LoadingState />}
+
+      {activeNav === 'overview' && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+          <StatCard label="Vehicle" value={driver?.vehicle_type?.replace('_', ' ') || '—'} tone="blue" />
+          <StatCard label="Completed Trips" value={driver?.completed_deliveries_count ?? 0} tone="white" />
+          <StatCard label="Total Earnings" value={`₹${driver?.total_earnings ?? 0}`} tone="green" icon={<Wallet className="w-5 h-5" />} />
+          <StatCard label="Rating" value={`${driver?.rating_avg ?? 5.0} ★`} tone="pink" />
+        </div>
+      )}
+
+      {activeNav === 'routes' && (
+        <ContentCard category="ROUTE AVAILABILITY" title="Publish Intended Travel Route" tone="blue" className="max-w-xl">
+          <form onSubmit={handlePublishRoute} className="space-y-4">
+            <FormField label="Origin Location"><input required value={originAddress} onChange={(e) => setOriginAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+            <FormField label="Destination"><input required value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="Max Detour (km)"><input type="number" required value={maxDetourKm} onChange={(e) => setMaxDetourKm(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+              <FormField label="Available Capacity (kg)"><input type="number" required value={availableWeightKg} onChange={(e) => setAvailableWeightKg(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+            </div>
+            <Button type="submit">Publish Route</Button>
+          </form>
+        </ContentCard>
+      )}
+
+      {activeNav === 'opportunities' && (
+        <div className="space-y-4">
+          {offers.length === 0 ? (
+            <EmptyState title="No delivery offers right now" description="Publish a travel route to receive compatible low-detour delivery offers." />
+          ) : (
+            offers.map((o) => (
+              <ContentCard key={o.deliveryId} category="ROUTE MATCH" title={`${o.pickupZoneLabel} → ${o.dropoffZoneLabel}`}>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="text-sm text-slate-600">
+                    +{o.offer.detourKm} km detour • +{o.offer.additionalMinutes} min • {o.packageWeightKg} kg
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg font-bold text-emerald-700">₹{o.offer.payoutAmount}</span>
+                    <Button size="sm" onClick={() => handleAccept(o)}>Accept Delivery</Button>
+                  </div>
+                </div>
+              </ContentCard>
+            ))
+          )}
+        </div>
+      )}
+
+      {activeNav === 'active' && (
+        <div className="space-y-4">
+          {activeDeliveries.length === 0 ? (
+            <EmptyState title="No active deliveries" description="Accepted delivery offers will appear here with OTP handoff controls." />
+          ) : (
+            activeDeliveries.map((d) => (
+              <ContentCard key={d.id} category="ACTIVE TRIP" title={`${d.pickup_zone_label} → ${d.dropoff_zone_label}`}>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-emerald-700">Payout: ₹{d.driver_payout_amount}</span>
+                    <StatusBadge status={d.status} />
+                  </div>
+                  {(d.status === 'assigned' || d.status === 'in_transit') && (
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        placeholder={d.status === 'assigned' ? 'Enter 6-digit Pickup OTP' : 'Enter 6-digit Delivery OTP'}
+                        value={otpInputs[d.id] || ''}
+                        onChange={(e) => setOtpInputs({ ...otpInputs, [d.id]: e.target.value })}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-mono"
+                      />
+                      {d.status === 'assigned' ? (
+                        <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-pickup')}>Confirm Pickup</Button>
+                      ) : (
+                        <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-delivery')}>Confirm Delivery</Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </ContentCard>
+            ))
+          )}
+        </div>
+      )}
+    </DashboardLayout>
+  );
+};

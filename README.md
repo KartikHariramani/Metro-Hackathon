@@ -1,55 +1,36 @@
-# SpareRoute — *The Missing Spare Part*
+# UdyogMitra (उद्योगमित्र) — *Your Industrial Supply & Logistics Partner.*
 
 > **Metro-Hackathon** | Industrial Spare-Parts Discovery, Procurement & Route-Matched Delivery Platform
 
-When a critical industrial component (bearing, sensor, belt, motor, or valve) fails, an entire factory production line can grind to a halt. Often, the exact replacement part is already sitting in stock at a nearby supplier or industrial zone—but factories lack a fast, trusted way to discover it and get it delivered immediately.
+UdyogMitra connects **Factories**, **Local Industrial Suppliers**, **Local Delivery Drivers**, and **Platform Administrators** to solve *The Missing Spare Part* problem.
 
-**SpareRoute** solves this on the **MERN stack** by connecting three stakeholders through **intelligent route-based delivery matching**:
+## Repository Structure
 
-1. **Factories / Maintenance Teams** — Search nearby verified stock, use OCR-assisted nameplate lookup, broadcast urgent part requests (`normal`, `urgent`, `production_stopping`), compare supplier quotations, place orders, and track OTP-verified deliveries.
-2. **Local Suppliers** — Publish spare-part inventories with package dimensions and stock freshness confirmation, receive real-time urgent requests, submit quotations, and fulfil orders without maintaining a dedicated fleet.
-3. **Local Drivers / Delivery Partners** — Publish intended travel routes (e.g., Hingna MIDC → Butibori via MIHAN), receive paid delivery offers matching their existing corridor with minimal detour, and earn incremental income.
+```text
+UdyogMitra/
+├── frontend/          # Independent React + TypeScript + Vite + Tailwind CSS app (Vercel)
+├── backend/           # Independent Node.js + Express + TypeScript + Socket.IO API (Render)
+├── database/          # Supabase PostgreSQL + PostGIS migrations & RLS policies
+└── docs/              # Architecture, Schema, API, and Roadmap documentation
+```
 
----
+## Technology Stack
 
-## Key Differentiator: Intelligent Route-Based Delivery Matching
+- **Frontend:** React.js, TypeScript, Vite, Tailwind CSS, React Router, Axios, Lucide React, Recharts, `@supabase/supabase-js`
+- **Backend:** Node.js, Express.js, TypeScript, Socket.IO, Zod, Helmet, Winston, `@supabase/supabase-js`
+- **Database & Auth:** Supabase PostgreSQL, PostGIS, Row Level Security (RLS), Supabase Auth, Supabase Storage
 
-Instead of dispatching empty dedicated vehicles, SpareRoute matches urgent orders to **verified drivers already travelling along compatible routes**:
+## Documentation Index
 
-- Filters by vehicle type, carrying capacity (weight & volume), and departure/arrival windows.
-- Computes baseline vs. detour distance and additional travel time.
-- Ranks eligible drivers and uses atomic assignment guards to prevent double-booking.
-- Enforces end-to-end chain of custody with 6-digit Pickup & Delivery OTPs.
+- [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md)
+- [docs/SYSTEM_ARCHITECTURE.md](./docs/SYSTEM_ARCHITECTURE.md)
+- [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md)
+- [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md)
+- [docs/DEVELOPMENT_ROADMAP.md](./docs/DEVELOPMENT_ROADMAP.md)
+- [database/README.md](./database/README.md)
 
----
+## Independent Local & Production Setup
 
-## Technology Stack (MERN Modular Monolith)
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React.js, TypeScript, React Router, Tailwind CSS, Axios, Context API |
-| **Backend** | Node.js, Express.js, REST API (`/api/v1`), Socket.IO, Argon2id, JWT + HttpOnly Refresh Cookies, Zod |
-| **Database** | MongoDB (Replica Set for ACID transactions), Mongoose ODM, `2dsphere` Geospatial & Text Indexes |
-| **Integrations** | Maps & Geocoding Adapter, Cloudinary (images/docs), Tesseract.js (OCR-assisted lookup), Email/SMS OTP Adapter, Payment Adapter (optional for MVP) |
-
----
-
-## Implementation Documentation
-
-This repository is currently in the **architecture & specification phase**. Complete implementation-ready blueprints are available below:
-
-| Document | Description |
-| :--- | :--- |
-| [**IMPLEMENTATION_PLAN.md**](./IMPLEMENTATION_PLAN.md) | Master blueprint: product requirements, functional specs, route-matching algorithm & pseudocode, smart features, frontend/backend structure, security, testing, and DevOps. |
-| [**DATABASE_SCHEMA.md**](./DATABASE_SCHEMA.md) | Detailed MongoDB schema for all 14 collections, `ObjectId` relationships, `2dsphere`/compound indexes, stock concurrency, and JSON examples. |
-| [**API_DOCUMENTATION.md**](./API_DOCUMENTATION.md) | Endpoint-by-endpoint `/api/v1` REST API specification across 15 modules, standard envelopes, validation rules, and error codes. |
-| [**SYSTEM_ARCHITECTURE.md**](./SYSTEM_ARCHITECTURE.md) | Modular monolith architecture, Socket.IO rooms/events, external integration matrix, and 6 Mermaid workflow/lifecycle diagrams. |
-| [**DEVELOPMENT_ROADMAP.md**](./DEVELOPMENT_ROADMAP.md) | 10 dependency-ordered milestones, testing gates, Definitions of Done, and 11 measurable project acceptance criteria. |
-
----
-
-## Next Steps
-
-1. Review the [Development Roadmap](./DEVELOPMENT_ROADMAP.md) starting at **Milestone 1: Project Setup and Architecture**.
-2. Scaffold `client/` (Vite + React + TypeScript + Tailwind CSS) and `server/` (Express + Mongoose + Socket.IO).
-3. Finalise MVP provider selections (Maps/Geocoding API, SMS gateway, and MVP payment mode) listed in Section 14.2 of [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md).
+1. **Database:** Apply `database/migrations/001_initial_schema.sql` and `002_rls_policies.sql` in your Supabase SQL Editor.
+2. **Backend (`backend/`):** Copy `.env.example` → `.env`, set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, then run `npm install && npm run build && npm start` (or `npm run dev`).
+3. **Frontend (`frontend/`):** Copy `.env.example` → `.env`, set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, then run `npm install && npm run build` (or `npm run dev`).

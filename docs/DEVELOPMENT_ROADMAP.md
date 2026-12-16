@@ -1,7 +1,6 @@
-# SpareRoute — Development Roadmap & Acceptance Criteria (`DEVELOPMENT_ROADMAP.md`)
+# UdyogMitra (उद्योगमित्र) — Development Roadmap & Deployment Guide (`DEVELOPMENT_ROADMAP.md`)
 
-> **Methodology:** Incremental, milestone-driven delivery on a MERN modular monolith.  
-> **Assumptions:** No fixed calendar dates or team headcounts are assumed. Milestones are ordered strictly by technical dependency so a solo developer or a multi-developer squad can execute them sequentially or parallelize frontend/backend tracks after Milestone 1.
+> **Architecture:** Independent React/Vite Frontend (`frontend/` → Vercel) + Independent Express/TypeScript Backend (`backend/` → Render) + Supabase PostgreSQL (`database/`).
 
 ---
 

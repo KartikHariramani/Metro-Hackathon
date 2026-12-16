@@ -1,9 +1,9 @@
-# SpareRoute — Master Implementation Plan (`IMPLEMENTATION_PLAN.md`)
+# UdyogMitra (उद्योगमित्र) — Master Implementation Plan (`IMPLEMENTATION_PLAN.md`)
 
-> **Project:** SpareRoute — *The Missing Spare Part*  
-> **Stack:** MERN (MongoDB + Mongoose, Express.js, React.js + TypeScript + Tailwind CSS, Node.js + Socket.IO)  
-> **Architecture:** Modular Monolith  
-> **Repository Status:** Inspection of `c:\Users\Kamal\Desktop\Metro-Hackathon` confirmed an empty directory (no `.git`, no `package.json`, no existing source files). This document and its companion specifications are authored as a **greenfield implementation blueprint**.
+> **Project:** UdyogMitra (उद्योगमित्र) — *Your Industrial Supply & Logistics Partner.*  
+> **Core Problem:** *The Missing Spare Part*  
+> **Stack:** React.js + TypeScript + Vite + Tailwind CSS (`frontend/`), Node.js + Express.js + TypeScript + Socket.IO (`backend/`), Supabase PostgreSQL + PostGIS + Supabase Auth + RLS (`database/`)  
+> **Deployment:** Independent Frontend (Vercel) + Independent Backend (Render) + Supabase Managed PostgreSQL
 
 ### Companion Deliverables
 - [DATABASE_SCHEMA.md](file:///c:/Users/Kamal/Desktop/Metro-Hackathon/DATABASE_SCHEMA.md) — Complete 14-collection MongoDB schema, indexes, and JSON examples.

@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Wrench } from 'lucide-react';
+import { api, setAccessToken } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { Button, ErrorState, FormField } from '../../components/ui/DesignSystem';
+
+export const RegisterPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const initialRole = (searchParams.get('role') as 'factory' | 'supplier' | 'driver') || 'factory';
+  const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
+
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState<'factory' | 'supplier' | 'driver'>(initialRole);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/register', { fullName, email, phone, password, role });
+      if (res.data.data.accessToken) {
+        setAccessToken(res.data.data.accessToken);
+        await refreshProfile();
+        navigate('/onboarding');
+      } else {
+        navigate('/login');
+      }
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setError(msg || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-[5px_5px_0px_0px_#1D4ED8] p-8 space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center">
+            <Wrench className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Join UdyogMitra</h1>
+            <p className="text-xs text-slate-500">Select your stakeholder role</p>
+          </div>
+        </div>
+
+        {error && <ErrorState message={error} />}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-3 gap-2">
+            {(['factory', 'supplier', 'driver'] as const).map((r) => (
+              <button
+                type="button"
+                key={r}
+                onClick={() => setRole(r)}
+                className={`py-2 px-3 rounded-full text-xs font-bold capitalize border cursor-pointer ${
+                  role === r ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-300'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <FormField label="Full Name">
+            <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+          </FormField>
+          <FormField label="Work Email">
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+          </FormField>
+          <FormField label="Mobile (+91...)">
+            <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+919823011223" className="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+          </FormField>
+          <FormField label="Password (min 8 chars, upper, lower, digit)">
+            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+          </FormField>
+          <Button type="submit" loading={loading} className="w-full">Register &amp; Continue</Button>
+        </form>
+
+        <div className="text-center text-xs text-slate-500">
+          Already registered? <Link to="/login" className="font-bold text-blue-700 hover:underline">Sign in</Link>
+        </div>
+      </div>
+    </div>
+  );
+};
