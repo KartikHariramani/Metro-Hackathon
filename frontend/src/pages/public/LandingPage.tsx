@@ -1,51 +1,79 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   CheckCircle2,
-  Clock,
+  Cog,
+  Cpu,
   Factory,
-  MapPin,
+  Gauge,
+  Headphones,
   Package,
   Search,
   ShieldCheck,
   Truck,
   Wrench,
+  Zap,
 } from 'lucide-react';
 
+type FilterTab = 'all' | 'factory' | 'supplier' | 'driver';
+
+const SECTORS = [
+  { title: 'Bearings & Power Transmission', icon: <Cog className="w-4 h-4 text-white" />, bg: 'from-slate-800 to-blue-950', tag: 'SKF • FAG • NSK' },
+  { title: 'Motors & Industrial Drives', icon: <Zap className="w-4 h-4 text-white" />, bg: 'from-blue-950 to-slate-900', tag: 'Siemens • ABB' },
+  { title: 'Valves & Hydraulics', icon: <Gauge className="w-4 h-4 text-white" />, bg: 'from-slate-900 to-sky-950', tag: 'Bosch • Eaton' },
+  { title: 'Sensors & Automation', icon: <Cpu className="w-4 h-4 text-white" />, bg: 'from-sky-950 to-slate-900', tag: 'Omron • Schneider' },
+  { title: 'Belts, Chains & Conveyors', icon: <Wrench className="w-4 h-4 text-white" />, bg: 'from-slate-800 to-slate-950', tag: 'Fenner • Gates' },
+  { title: 'Pumps & Compressors', icon: <Factory className="w-4 h-4 text-white" />, bg: 'from-blue-900 to-slate-950', tag: 'Kirloskar • KSB' },
+];
+
+const WORKFLOW_ITEMS = [
+  { role: 'factory', step: '01', title: 'Search Nearby Stock', desc: 'Query by part number (MPN), brand, or nameplate OCR across verified local dealers.' },
+  { role: 'factory', step: '02', title: 'Broadcast Urgent RFQ', desc: 'Flag requests as Normal, Urgent, or Production Stopping to alert nearby suppliers.' },
+  { role: 'supplier', step: '03', title: 'Respond with Quotes', desc: 'Suppliers confirm live stock, pricing, and prep time in minutes.' },
+  { role: 'factory', step: '04', title: 'Select & Reserve Stock', desc: 'Compare quotes side-by-side and place orders with atomic stock reservation.' },
+  { role: 'driver', step: '05', title: 'Route-Matched Dispatch', desc: 'Local drivers travelling along compatible corridors accept low-detour delivery offers.' },
+  { role: 'driver', step: '06', title: 'OTP-Verified Delivery', desc: '6-digit pickup and drop-off OTPs guarantee secure chain of custody.' },
+] as const;
+
 export const LandingPage: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<FilterTab>('all');
+
+  const filteredWorkflow =
+    activeTab === 'all' ? WORKFLOW_ITEMS : WORKFLOW_ITEMS.filter((w) => w.role === activeTab);
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div className="min-h-screen bg-white text-slate-900">
+      {/* Top Navy Navigation */}
+      <header className="sticky top-0 z-40 bg-[#0B1B34] text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center shadow-[3px_3px_0px_0px_#1D4ED8]">
-              <Wrench className="w-4 h-4 text-white" />
+            <div className="w-9 h-9 rounded-md bg-orange-500 flex items-center justify-center">
+              <Wrench className="w-5 h-5 text-white" />
             </div>
-            <div>
-              <span className="font-bold text-slate-900 text-lg tracking-tight">UdyogMitra</span>
-              <span className="ml-2 text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                उद्योगमित्र
-              </span>
+            <div className="leading-tight">
+              <span className="font-bold text-lg tracking-tight text-white">UdyogMitra</span>
+              <span className="ml-2 text-[11px] font-semibold text-orange-400">उद्योगमित्र</span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a href="#home" className="hover:text-slate-900">Home</a>
-            <a href="#how-it-works" className="hover:text-slate-900">How It Works</a>
-            <a href="#factories" className="hover:text-slate-900">For Factories</a>
-            <a href="#suppliers" className="hover:text-slate-900">For Suppliers</a>
-            <a href="#drivers" className="hover:text-slate-900">For Drivers</a>
-            <a href="#about" className="hover:text-slate-900">About</a>
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-200">
+            <a href="#home" className="hover:text-orange-400 transition-colors">Home</a>
+            <a href="#about" className="hover:text-orange-400 transition-colors">About</a>
+            <a href="#categories" className="hover:text-orange-400 transition-colors">Spare Parts</a>
+            <a href="#how-it-works" className="hover:text-orange-400 transition-colors">How It Works</a>
+            <a href="#stakeholders" className="hover:text-orange-400 transition-colors">Partners</a>
+            <Link to="/login" className="hover:text-orange-400 transition-colors">Login</Link>
           </nav>
 
           <div className="flex items-center gap-3">
-            <Link to="/login" className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900">
+            <Link to="/login" className="lg:hidden text-sm font-medium text-slate-200 hover:text-white">
               Login
             </Link>
             <Link
               to="/register"
-              className="px-5 py-2 text-sm font-semibold rounded-full bg-blue-700 text-white hover:bg-blue-800 shadow-[3px_3px_0px_0px_#0F172A]"
+              className="px-5 py-2 rounded bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors shadow-sm"
             >
               Get Started
             </Link>
@@ -53,154 +81,307 @@ export const LandingPage: React.FC = () => {
         </div>
       </header>
 
-      <section id="home" className="bg-slate-900 text-white py-20 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
+      {/* Hero Banner */}
+      <section
+        id="home"
+        className="relative bg-[#0B1B34] text-white pt-20 pb-32 px-4 sm:px-6 overflow-hidden"
+      >
+        <div
+          className="absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 20% 30%, #1D4ED8 0%, transparent 50%), radial-gradient(circle at 80% 70%, #F97316 0%, transparent 45%)',
+          }}
+        />
+        <div className="relative max-w-4xl mx-auto text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400 mb-3">
+            Your Industrial Supply &amp; Logistics Partner
+          </p>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight uppercase">
+            Your Industrial <span className="text-orange-500">Needs</span>, Connected in{' '}
+            <span className="text-orange-500">One Place</span>
+          </h1>
+          <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            Find nearby spare parts, connect with trusted local suppliers, and get faster deliveries
+            through intelligent route-based logistics.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Link
+              to="/register?role=factory"
+              className="inline-flex items-center gap-2 px-7 py-3 rounded bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition-colors shadow-md"
+            >
+              <Search className="w-4 h-4" />
+              Find Spare Parts
+            </Link>
+            <Link
+              to="/register?role=supplier"
+              className="inline-flex items-center gap-2 px-7 py-3 rounded border border-white/40 hover:border-orange-400 hover:text-orange-300 text-white font-semibold text-sm transition-colors"
+            >
+              Become a Supplier
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Overlapping 3-Pillar Feature Strip */}
+      <section className="relative z-20 -mt-16 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto bg-white rounded-lg shadow-xl border border-slate-100 border-b-4 border-b-orange-500 grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+          <div className="p-7 text-center">
+            <div className="w-11 h-11 rounded bg-orange-500 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+              <Award className="w-5 h-5" />
+            </div>
+            <h3 className="font-bold text-slate-900">Fast Part Discovery</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Geospatial &amp; MPN search across verified regional suppliers.
+            </p>
+          </div>
+          <div className="p-7 text-center">
+            <div className="w-11 h-11 rounded bg-orange-500 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <h3 className="font-bold text-slate-900">Trusted Network</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Admin-verified factories, suppliers, and OTP-secured drivers.
+            </p>
+          </div>
+          <div className="p-7 text-center">
+            <div className="w-11 h-11 rounded bg-orange-500 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+              <Headphones className="w-5 h-5" />
+            </div>
+            <h3 className="font-bold text-slate-900">Route-Matched Logistics</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Low-detour delivery via drivers already travelling your corridor.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* About / Problem & Solution Split Section */}
+      <section id="about" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div className="relative">
+            <div className="rounded-xl bg-[#0B1B34] text-white p-8 shadow-xl border-l-4 border-orange-500 space-y-6">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <div className="text-xs uppercase tracking-wider text-orange-400 font-bold">
+                    Live Corridor Example
+                  </div>
+                  <div className="text-lg font-bold mt-1">Hingna MIDC → MIHAN SEZ</div>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-orange-500/20 text-orange-300 text-xs font-semibold">
+                  Production Stopping
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+                  <div className="text-slate-400 text-xs">Component</div>
+                  <div className="font-semibold mt-1">SKF 6205-2RS Bearing</div>
+                </div>
+                <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+                  <div className="text-slate-400 text-xs">Matched Detour</div>
+                  <div className="font-semibold text-emerald-400 mt-1">+4.2 km • 11 min</div>
+                </div>
+              </div>
+              <div className="text-xs text-slate-300 leading-relaxed">
+                Instead of waiting hours for a dedicated courier, UdyogMitra pairs the order with a
+                verified pickup van already heading toward Butibori via MIHAN.
+              </div>
+            </div>
+          </div>
+
           <div>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-900/70 border border-blue-700 text-blue-200 text-xs font-semibold mb-6">
-              <ShieldCheck className="w-4 h-4" />
-              Your Industrial Supply &amp; Logistics Partner
+            <div className="text-sm font-semibold text-orange-500 mb-1">
+              Welcome to UdyogMitra • उद्योगमित्र
             </div>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-tight">
-              Your Industrial Needs, Connected in One Place.
-            </h1>
-            <p className="mt-5 text-lg text-slate-300 leading-relaxed max-w-xl">
-              Find nearby spare parts, connect with trusted suppliers and get faster deliveries through
-              intelligent local logistics.
+            <h2 className="text-3xl font-bold text-slate-900 leading-snug">
+              Always Powering Your Factory Uptime With Local Supply
+            </h2>
+            <p className="mt-4 text-sm text-slate-600 leading-relaxed">
+              When a bearing, sensor, belt, motor, or valve fails, unplanned line stoppages cost
+              lakhs. Often the exact spare part is available a few kilometres away—but discovering it
+              and arranging urgent transport takes hours.
             </p>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+              UdyogMitra unifies spare-part discovery, transparent supplier quotations, and
+              route-matched local delivery in one reliable industrial platform.
+            </p>
+            <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
+              {[
+                'Real-time inventory freshness indicators',
+                'Side-by-side supplier quotation comparison',
+                'Atomic stock reservation & 6-digit OTP verification',
+                'Role-based access for Factories, Suppliers & Drivers',
+              ].map((point) => (
+                <li key={point} className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 6-Card Industrial Categories Grid */}
+      <section id="categories" className="py-16 px-4 sm:px-6 bg-slate-50 border-y border-slate-200">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-bold text-slate-900">Industrial Spare Categories</h2>
+            <div className="w-12 h-1 bg-orange-500 mx-auto mt-3 rounded-full" />
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {SECTORS.map((sec) => (
               <Link
+                key={sec.title}
                 to="/register?role=factory"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-700 font-semibold text-white shadow-[4px_4px_0px_0px_#FFFFFF]"
+                className="group bg-white rounded-lg overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
               >
-                <Search className="w-4 h-4" />
-                Find Spare Parts
+                <div className={`h-36 bg-gradient-to-br ${sec.bg} p-5 flex flex-col justify-between text-white`}>
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-orange-300">
+                    {sec.tag}
+                  </span>
+                  <span className="text-xs text-slate-300 group-hover:text-white transition-colors">
+                    Explore verified regional stock →
+                  </span>
+                </div>
+                <div className="p-4 flex items-center gap-3 bg-white">
+                  <div className="w-8 h-8 rounded bg-orange-500 flex items-center justify-center shrink-0">
+                    {sec.icon}
+                  </div>
+                  <span className="font-semibold text-sm text-slate-900">{sec.title}</span>
+                </div>
               </Link>
-              <Link
-                to="/register?role=supplier"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 font-semibold text-white"
-              >
-                Become a Supplier
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+            ))}
           </div>
+        </div>
+      </section>
 
-          <div className="bg-white text-slate-900 rounded-3xl p-7 border border-slate-200 shadow-[6px_6px_0px_0px_#1D4ED8] space-y-4">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-blue-700">
-              Route-Matched Industrial Delivery
-            </div>
-            <h3 className="text-xl font-bold">SKF 6205-2RS Ball Bearing (x4)</h3>
-            <p className="text-sm text-slate-600">
-              Matched to a verified driver already travelling from Hingna MIDC toward MIHAN SEZ with a
-              4.2 km detour.
+      {/* Mid-Page Navy CTA Banner */}
+      <section className="bg-[#0B1B34] text-white py-12 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div>
+            <h2 className="text-2xl font-bold">
+              Need an urgent spare part or want to supply nearby factories?
+            </h2>
+            <p className="text-sm text-slate-300 mt-1">
+              Join UdyogMitra today and connect directly with verified industrial partners.
             </p>
-            <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-100 text-xs">
-              <div className="p-3 rounded-xl bg-blue-50">
-                <div className="text-slate-500">Supplier</div>
-                <div className="font-bold text-slate-900 mt-0.5">Hingna MIDC</div>
-              </div>
-              <div className="p-3 rounded-xl bg-pink-50">
-                <div className="text-slate-500">Factory</div>
-                <div className="font-bold text-slate-900 mt-0.5">MIHAN SEZ</div>
-              </div>
-              <div className="p-3 rounded-xl bg-emerald-50">
-                <div className="text-slate-500">Verification</div>
-                <div className="font-bold text-emerald-700 mt-0.5">6-Digit OTP</div>
-              </div>
-            </div>
           </div>
+          <Link
+            to="/register"
+            className="px-6 py-3 rounded bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm shrink-0 transition-colors"
+          >
+            Get Started Now
+          </Link>
         </div>
       </section>
 
-      <section id="about" className="py-16 px-4 sm:px-6 max-w-7xl mx-auto grid md:grid-cols-2 gap-6">
-        <div className="bg-white p-7 rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.18)]">
-          <div className="text-xs font-bold uppercase tracking-wider text-red-600 mb-2">The Missing Spare Part</div>
-          <h2 className="text-2xl font-bold">Stop Losing Hours to Unplanned Downtime</h2>
-          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            When a bearing, sensor, belt, motor, or valve fails, nearby dealers often have it in stock—but
-            phone calls and fragmented transport delay restarts for hours.
+      {/* Filterable How It Works / Stakeholder Workflow */}
+      <section id="how-it-works" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-slate-900">How UdyogMitra Works</h2>
+          <div className="w-12 h-1 bg-orange-500 mx-auto mt-3 rounded-full" />
+          <p className="text-sm text-slate-500 mt-3">
+            Filter the end-to-end industrial workflow by stakeholder role.
           </p>
         </div>
-        <div className="bg-blue-50/70 p-7 rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.18)]">
-          <div className="text-xs font-bold uppercase tracking-wider text-blue-700 mb-2">The UdyogMitra Platform</div>
-          <h2 className="text-2xl font-bold">Discovery + Quotes + Route-Matched Logistics</h2>
-          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            Built on React, Express, and Supabase PostgreSQL with Row Level Security, PostGIS discovery,
-            and OTP-verified local driver delivery.
-          </p>
-        </div>
-      </section>
 
-      <section id="how-it-works" className="py-12 px-4 sm:px-6 max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold text-center mb-8">How It Works</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[
-            ['01', 'Search Component', 'Query by MPN, brand, or category'],
-            ['02', 'Discover Suppliers', 'View verified nearby stock & freshness'],
-            ['03', 'Compare Quotes', 'Evaluate price & readiness time'],
-            ['04', 'Select Supplier', 'Atomic stock reservation on order'],
-            ['05', 'Match Driver', 'Route-compatible local partner accepts'],
-            ['06', 'Confirm Receipt', 'OTP-verified pickup & factory drop-off'],
-          ].map(([step, title, desc]) => (
-            <div key={step} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.16)]">
-              <div className="font-mono text-xs font-bold text-blue-700">STEP {step}</div>
-              <h3 className="font-bold text-slate-900 mt-1">{title}</h3>
-              <p className="text-sm text-slate-600 mt-1">{desc}</p>
+        <div className="flex flex-wrap justify-center gap-2 mb-10">
+          {([
+            ['all', 'All Steps'],
+            ['factory', 'Factories'],
+            ['supplier', 'Suppliers'],
+            ['driver', 'Drivers'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`px-5 py-2 rounded text-xs font-semibold border transition-colors cursor-pointer ${
+                activeTab === key
+                  ? 'bg-[#0B1B34] text-white border-[#0B1B34]'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-orange-500'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredWorkflow.map((item) => (
+            <div
+              key={item.step}
+              className="p-6 rounded-lg bg-white border border-slate-200 border-t-4 border-t-orange-500 shadow-sm"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-mono text-xs font-bold text-orange-600">STEP {item.step}</span>
+                <span className="text-[11px] uppercase font-semibold text-slate-400">{item.role}</span>
+              </div>
+              <h3 className="font-bold text-slate-900">{item.title}</h3>
+              <p className="text-sm text-slate-600 mt-1.5">{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="py-16 px-4 sm:px-6 max-w-7xl mx-auto grid lg:grid-cols-3 gap-6">
-        {[
-          { id: 'factories', icon: <Factory className="w-7 h-7 text-blue-700" />, title: 'For Factories', points: ['Nearby verified stock search', 'Urgent RFQ broadcasts', 'Quote comparison & tracking'], link: '/register?role=factory', cta: 'Register Factory' },
-          { id: 'suppliers', icon: <Package className="w-7 h-7 text-blue-700" />, title: 'For Suppliers', points: ['Freshness-tracked inventory', 'Real-time urgent requests', 'Zero-fleet local fulfilment'], link: '/register?role=supplier', cta: 'Become a Supplier' },
-          { id: 'drivers', icon: <Truck className="w-7 h-7 text-blue-700" />, title: 'For Drivers', points: ['Publish intended routes', 'Low-detour paid offers', 'OTP-verified earnings ledger'], link: '/register?role=driver', cta: 'Join as Driver' },
-        ].map((card) => (
-          <div id={card.id} key={card.id} className="bg-white p-7 rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.18)] flex flex-col justify-between">
-            <div>
-              {card.icon}
-              <h3 className="text-xl font-bold mt-4">{card.title}</h3>
-              <ul className="mt-3 space-y-2 text-sm text-slate-600">
-                {card.points.map((pt) => (
-                  <li key={pt} className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    {pt}
-                  </li>
-                ))}
-              </ul>
+      {/* Three Stakeholder Cards */}
+      <section id="stakeholders" className="py-16 px-4 sm:px-6 bg-slate-50 border-t border-slate-200">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-3 gap-6">
+          {[
+            {
+              icon: <Factory className="w-7 h-7 text-orange-500" />,
+              title: 'For Factories',
+              points: ['Search nearby verified stock', 'Broadcast urgent & critical RFQs', 'Track live OTP-verified delivery'],
+              to: '/register?role=factory',
+              cta: 'Register Factory',
+            },
+            {
+              icon: <Package className="w-7 h-7 text-orange-500" />,
+              title: 'For Suppliers',
+              points: ['Publish stock with freshness alerts', 'Receive real-time local requests', 'Fulfil orders without own fleet'],
+              to: '/register?role=supplier',
+              cta: 'Become a Supplier',
+            },
+            {
+              icon: <Truck className="w-7 h-7 text-orange-500" />,
+              title: 'For Drivers',
+              points: ['Publish planned travel routes', 'Accept low-detour paid trips', 'Earn on existing journeys'],
+              to: '/register?role=driver',
+              cta: 'Join as Driver',
+            },
+          ].map((s) => (
+            <div key={s.title} className="bg-white p-7 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                {s.icon}
+                <h3 className="text-xl font-bold text-slate-900 mt-4">{s.title}</h3>
+                <ul className="mt-4 space-y-2 text-sm text-slate-600">
+                  {s.points.map((p) => (
+                    <li key={p} className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                to={s.to}
+                className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 hover:text-orange-700"
+              >
+                {s.cta} <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <Link to={card.link} className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:underline">
-              {card.cta} <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        ))}
+          ))}
+        </div>
       </section>
 
-      <section className="py-10 px-4 sm:px-6 max-w-7xl mx-auto grid sm:grid-cols-5 gap-4 text-center">
-        {[
-          [<Search className="w-5 h-5 mx-auto text-blue-700" />, 'Faster Discovery'],
-          [<MapPin className="w-5 h-5 mx-auto text-blue-700" />, 'Local Connectivity'],
-          [<Truck className="w-5 h-5 mx-auto text-blue-700" />, 'Route-Based Delivery'],
-          [<ShieldCheck className="w-5 h-5 mx-auto text-blue-700" />, 'Transparent Quotes'],
-          [<Clock className="w-5 h-5 mx-auto text-blue-700" />, 'Order Tracking'],
-        ].map(([icon, label], idx) => (
-          <div key={idx} className="bg-white p-4 rounded-2xl border border-slate-200">
-            {icon}
-            <div className="mt-2 text-xs font-bold text-slate-800">{label}</div>
+      {/* Footer */}
+      <footer className="bg-[#071224] text-slate-400 py-8 px-4 sm:px-6 text-xs">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-white font-semibold">
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+            UdyogMitra (उद्योगमित्र) — Your Industrial Supply &amp; Logistics Partner
           </div>
-        ))}
-      </section>
-
-      <footer className="bg-slate-900 text-slate-300 py-10 px-4 sm:px-6 mt-12">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <div className="font-bold text-white">UdyogMitra (उद्योगमित्र)</div>
-            <div className="text-xs text-slate-400">Your Industrial Supply &amp; Logistics Partner</div>
-          </div>
-          <Link to="/register" className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-            Get Started
-          </Link>
+          <span>© {new Date().getFullYear()} UdyogMitra • React, Express &amp; Supabase PostgreSQL</span>
         </div>
       </footer>
     </div>
