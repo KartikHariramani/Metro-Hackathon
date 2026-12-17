@@ -1,9 +1,11 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import path from 'path';
 import { env } from './config/env';
 import { isSupabaseConfigured } from './config/supabase';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { uploadsStaticPath } from './middleware/upload';
 import authRoutes from './routes/v1/auth.routes';
 import usersRoutes from './routes/v1/users.routes';
 import organisationsRoutes from './routes/v1/organisations.routes';
@@ -17,12 +19,19 @@ import driverRoutesRoutes from './routes/v1/driverRoutes.routes';
 import deliveriesRoutes from './routes/v1/deliveries.routes';
 import notificationsRoutes from './routes/v1/notifications.routes';
 import adminRoutes from './routes/v1/admin.routes';
+import sosRoutes from './routes/v1/sos.routes';
+import registerScansRoutes from './routes/v1/registerScans.routes';
+import borrowLoansRoutes from './routes/v1/borrowLoans.routes';
+import corridorRelayRoutes from './routes/v1/corridorRelay.routes';
+import referralsRoutes from './routes/v1/referrals.routes';
 
 const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
+
+app.use(uploadsStaticPath, express.static(path.join(process.cwd(), 'uploads')));
 
 app.get('/api/v1/health', (_req, res) => {
   res.json({
@@ -49,6 +58,11 @@ app.use('/api/v1/drivers', driversRoutes);
 app.use('/api/v1/driver-routes', driverRoutesRoutes);
 app.use('/api/v1/deliveries', deliveriesRoutes);
 app.use('/api/v1/notifications', notificationsRoutes);
+app.use('/api/v1/sos', sosRoutes);
+app.use('/api/v1/register-scans', registerScansRoutes);
+app.use('/api/v1/borrow', borrowLoansRoutes);
+app.use('/api/v1/corridor', corridorRelayRoutes);
+app.use('/api/v1/referrals', referralsRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
 app.use(notFoundHandler);

@@ -103,3 +103,49 @@ export interface DeliveryOfferItem {
     payoutAmount: number;
   };
 }
+
+export interface DeliveryTracking {
+  delivery: {
+    id: string;
+    status: string;
+    pickup_zone_label: string;
+    dropoff_zone_label: string;
+    package_weight_kg: number;
+    required_by: string;
+    picked_up_at: string | null;
+    delivered_at: string | null;
+    driver_payout_amount: number;
+    estimated_detour_km: number | null;
+  };
+  order: {
+    id: string | null;
+    item_snapshot: any;
+    urgency: string | null;
+    required_by: string | null;
+    status: string | null;
+  } | null;
+  driver: {
+    vehicle_type: string | null;
+    vehicle_registration_no: string | null;
+    rating_avg: number | null;
+    completed_deliveries_count: number | null;
+  } | null;
+  location: {
+    lat: number | null;
+    lng: number | null;
+    source: string | null;
+    accuracy_m: number | null;
+    updated_at: string | null;
+  } | null;
+  route: Array<{ lat: number; lng: number; recorded_at: string }>;
+}
+
+export interface DriverLocationUpdate {
+  deliveryId: string;
+  orderId: string;
+  driverId: string;
+  lat: number;
+  lng: number;
+  recordedAt: string;
+  status: string;
+}

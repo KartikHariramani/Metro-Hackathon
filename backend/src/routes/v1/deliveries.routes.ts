@@ -5,7 +5,7 @@ import { requireRole, requireVerifiedEntity } from '../../middleware/rbac';
 import { validateBody } from '../../middleware/validate';
 import { supabaseAdmin } from '../../config/supabase';
 import { matchDeliveryToDrivers } from '../../services/routeMatchingService';
-import { emitToOrder } from '../../sockets/socketServer';
+import { emitToOrder, emitToOrg } from '../../sockets/socketServer';
 import { generateNumericOtp, hashToken } from '../../utils/otp';
 import { AppError } from '../../utils/AppError';
 import { sendSuccess } from '../../utils/response';
@@ -272,6 +272,199 @@ router.post(
       await supabaseAdmin.from('orders').update({ status: 'delivered' }).eq('id', delivery.order_id);
       emitToOrder(delivery.order_id, 'order:status_updated', { orderId: delivery.order_id, status: 'delivered' });
       sendSuccess(res, { delivery: updated }, 'Delivery confirmed');
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.patch(
+  '/:id/location',
+  requireAuth,
+  requireRole('driver'),
+  requireVerifiedEntity,
+  validateBody(
+    z.object({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+      accuracyM: z.number().int().min(0).optional().nullable(),
+    })
+  ),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { lat, lng, accuracyM } = req.body;
+
+      const { data: driver } = await supabaseAdmin
+        .from('drivers')
+        .select('id')
+        .eq('user_id', req.user!.userId)
+        .single();
+      if (!driver) throw new AppError(404, 'DRIVER_NOT_FOUND', 'Driver not found');
+
+      // Find active delivery assigned to this driver
+      const { data: delivery } = await supabaseAdmin
+        .from('deliveries')
+        .select('id, order_id, status, assigned_driver_id')
+        .eq('assigned_driver_id', driver.id)
+        .in('status', ['assigned', 'en_route_to_pickup', 'picked_up', 'in_transit'])
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!delivery) {
+        throw new AppError(404, 'NO_ACTIVE_DELIVERY', 'No active delivery found for this driver');
+      }
+
+      // Upsert latest driver location
+      const { error: locErr } = await supabaseAdmin.from('driver_locations').upsert(
+        {
+          driver_id: driver.id,
+          order_id: delivery.order_id,
+          lat,
+          lng,
+          source: 'gps',
+          accuracy_m: accuracyM ?? null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'driver_id' }
+      );
+      if (locErr) throw new AppError(500, 'LOCATION_SAVE_FAILED', locErr.message);
+
+      // Append ping history
+      await supabaseAdmin.from('delivery_location_pings').insert({
+        delivery_id: delivery.id,
+        driver_id: driver.id,
+        lat,
+        lng,
+        recorded_at: new Date().toISOString(),
+      });
+
+      // Broadcast live location to everyone in the order room
+      emitToOrder(delivery.order_id, 'delivery:location_updated', {
+        deliveryId: delivery.id,
+        orderId: delivery.order_id,
+        driverId: driver.id,
+        lat,
+        lng,
+        recordedAt: new Date().toISOString(),
+        status: delivery.status,
+      });
+
+      // Notify org rooms so dashboard listeners can refresh
+      const { data: order } = await supabaseAdmin
+        .from('orders')
+        .select('factory_org_id, supplier_org_id')
+        .eq('id', delivery.order_id)
+        .single();
+      if (order) {
+        emitToOrg(order.factory_org_id, 'delivery:location_updated', {
+          deliveryId: delivery.id,
+          driverId: driver.id,
+          lat,
+          lng,
+          status: delivery.status,
+        });
+        emitToOrg(order.supplier_org_id, 'delivery:location_updated', {
+          deliveryId: delivery.id,
+          driverId: driver.id,
+          lat,
+          lng,
+          status: delivery.status,
+        });
+      }
+
+      sendSuccess(res, { deliveryId: delivery.id, lat, lng }, 'Location updated');
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.get(
+  '/:id/tracking',
+  requireAuth,
+  requireRole('factory', 'supplier', 'driver', 'admin'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { data: delivery } = await supabaseAdmin
+        .from('deliveries')
+        .select('*, orders(factory_org_id, supplier_org_id, item_snapshot, urgency, required_by, status)')
+        .eq('id', req.params.id)
+        .single();
+      if (!delivery) throw new AppError(404, 'DELIVERY_NOT_FOUND', 'Delivery not found');
+
+      const order = (delivery as any).orders;
+      const isFactory = order?.factory_org_id === req.user!.organisationId;
+      const isSupplier = order?.supplier_org_id === req.user!.organisationId;
+      const isAdmin = req.user!.role === 'admin';
+
+      // Driver must be the assigned driver
+      let isAssignedDriver = false;
+      if (req.user!.role === 'driver') {
+        const { data: drv } = await supabaseAdmin
+          .from('drivers')
+          .select('id')
+          .eq('user_id', req.user!.userId)
+          .single();
+        isAssignedDriver = Boolean(drv && drv.id === delivery.assigned_driver_id);
+      }
+
+      if (!isAdmin && !isFactory && !isSupplier && !isAssignedDriver) {
+        throw new AppError(403, 'FORBIDDEN_ORG_ACCESS', 'Access denied');
+      }
+
+      // Latest driver location
+      const { data: location } = await supabaseAdmin
+        .from('driver_locations')
+        .select('lat, lng, source, accuracy_m, updated_at')
+        .eq('order_id', delivery.id)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      // Recent ping history (last 50)
+      const { data: pings } = await supabaseAdmin
+        .from('delivery_location_pings')
+        .select('lat, lng, recorded_at')
+        .eq('delivery_id', delivery.id)
+        .order('recorded_at', { ascending: false })
+        .limit(50);
+
+      // Driver profile for display
+      let driverProfile = null;
+      if (delivery.assigned_driver_id) {
+        const { data: drv } = await supabaseAdmin
+          .from('drivers')
+          .select('vehicle_type, vehicle_registration_no, rating_avg, completed_deliveries_count')
+          .eq('id', delivery.assigned_driver_id)
+          .single();
+        driverProfile = drv;
+      }
+
+      sendSuccess(res, {
+        delivery: {
+          id: delivery.id,
+          status: delivery.status,
+          pickup_zone_label: delivery.pickup_zone_label,
+          dropoff_zone_label: delivery.dropoff_zone_label,
+          package_weight_kg: delivery.package_weight_kg,
+          required_by: delivery.required_by,
+          picked_up_at: delivery.picked_up_at,
+          delivered_at: delivery.delivered_at,
+          driver_payout_amount: delivery.driver_payout_amount,
+          estimated_detour_km: delivery.estimated_detour_km,
+        },
+        order: {
+          id: order?.id,
+          item_snapshot: order?.item_snapshot,
+          urgency: order?.urgency,
+          required_by: order?.required_by,
+          status: order?.status,
+        },
+        driver: driverProfile,
+        location,
+        route: (pings || []).reverse(),
+      });
     } catch (error) {
       next(error);
     }
