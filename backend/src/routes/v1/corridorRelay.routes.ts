@@ -156,7 +156,7 @@ router.post(
   validateBody(verifyLegOtpSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { otp } = req.body;
+      const normalizedOtp = String(req.body.otp ?? '').replace(/[\s-]+/g, '').trim();
 
       const { data: leg } = await supabaseAdmin
         .from('relay_legs')
@@ -164,9 +164,11 @@ router.post(
         .eq('id', req.params.id)
         .single();
       if (!leg) throw new AppError(404, 'LEG_NOT_FOUND', 'Relay leg not found');
+      if (leg.status === 'completed' || leg.otp_verified_at) {
+        throw new AppError(409, 'LEG_ALREADY_VERIFIED', 'Relay leg OTP already verified');
+      }
 
-      // Compare plain OTP (stored in memory/hash in prod; prototype stores plain for simplicity)
-      if (leg.otp !== otp) {
+      if (leg.otp !== normalizedOtp) {
         throw new AppError(400, 'INVALID_OTP', 'Invalid handoff OTP');
       }
 

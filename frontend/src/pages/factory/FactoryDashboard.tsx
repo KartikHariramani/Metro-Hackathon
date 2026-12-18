@@ -621,10 +621,15 @@ export const FactoryDashboard: React.FC = () => {
                           </span>
                         ) : null}
                       </div>
-                      {o.delivery?.delivery_otp_plain && ['assigned', 'in_transit'].includes(o.delivery.status) && (
+                      {o.delivery?.delivery_otp_plain && ['picked_up', 'in_transit'].includes(o.delivery.status) && (
                         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
-                          <span>Delivery OTP (share with driver):</span>
+                          <span>Delivery OTP (share with driver at factory gate):</span>
                           <strong className="font-mono text-sm tracking-widest">{o.delivery.delivery_otp_plain}</strong>
+                        </div>
+                      )}
+                      {o.delivery?.status === 'assigned' && (
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600">
+                          Driver assigned — Delivery OTP will unlock once driver picks up from supplier.
                         </div>
                       )}
                     </div>

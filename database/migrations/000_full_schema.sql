@@ -985,6 +985,15 @@ DROP POLICY IF EXISTS "commissions_own_or_admin" ON commissions;
 CREATE POLICY "commissions_own_or_admin" ON commissions
   FOR SELECT USING (referrer_user_id = auth.uid() OR current_user_role() = 'admin');
 
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS pickup_otp_expires_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS delivery_otp_expires_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS pickup_otp_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS delivery_otp_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS pickup_otp_locked_until TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS delivery_otp_locked_until TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS pickup_verified_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS delivery_verified_at TIMESTAMPTZ;
+
 -- ============================================
 -- Done. All tables, enums, indexes, RLS policies, and functions created.
 -- ============================================

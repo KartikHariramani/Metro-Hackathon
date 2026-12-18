@@ -35,6 +35,7 @@ export const DriverDashboard: React.FC = () => {
     Array<{ id: string; status: string; pickup_zone_label: string; dropoff_zone_label: string; driver_payout_amount: number }>
   >([]);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -142,15 +143,22 @@ export const DriverDashboard: React.FC = () => {
   };
 
   const handleOtp = async (deliveryId: string, action: 'confirm-pickup' | 'confirm-delivery') => {
+    if (verifyingId === deliveryId) return;
     setError('');
+    setNotice('');
+    setVerifyingId(deliveryId);
     try {
-      await api.post(`/deliveries/${deliveryId}/${action}`, { otp: otpInputs[deliveryId] || '' });
-      setNotice(action === 'confirm-pickup' ? 'Pickup verified!' : 'Delivery verified & earnings credited!');
-      refreshProfile();
-      fetchAll();
+      const normalized = (otpInputs[deliveryId] || '').replace(/[\s-]+/g, '').trim();
+      await api.post(`/deliveries/${deliveryId}/${action}`, { otp: normalized });
+      setNotice(action === 'confirm-pickup' ? 'Pickup verified! Now in transit to factory.' : 'Delivery verified & earnings credited!');
+      setOtpInputs((prev) => ({ ...prev, [deliveryId]: '' }));
+      await refreshProfile();
+      await fetchAll();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
       setError(msg || 'OTP verification failed');
+    } finally {
+      setVerifyingId(null);
     }
   };
 
@@ -262,19 +270,19 @@ export const DriverDashboard: React.FC = () => {
                       </Button>
                     </div>
                   </div>
-                  {(d.status === 'assigned' || d.status === 'en_route_to_pickup' || d.status === 'in_transit') && (
+                  {(d.status === 'assigned' || d.status === 'en_route_to_pickup' || d.status === 'picked_up' || d.status === 'in_transit') && (
                     <div className="flex flex-wrap items-center gap-2">
                       <input
-                        placeholder={d.status === 'in_transit' ? 'Enter 6-digit Delivery OTP' : 'Enter 6-digit Pickup OTP'}
+                        placeholder={d.status === 'picked_up' || d.status === 'in_transit' ? 'Enter 6-digit Delivery OTP' : 'Enter 6-digit Pickup OTP'}
                         value={otpInputs[d.id] || ''}
                         onChange={(e) => setOtpInputs({ ...otpInputs, [d.id]: e.target.value })}
                         className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-mono w-full sm:w-56"
                       />
-                      {d.status === 'in_transit' ? (
-                        <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-delivery')}>Confirm Delivery</Button>
+                      {d.status === 'picked_up' || d.status === 'in_transit' ? (
+                        <Button size="sm" loading={verifyingId === d.id} onClick={() => handleOtp(d.id, 'confirm-delivery')}>Confirm Delivery</Button>
                       ) : (
                         <>
-                          <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-pickup')}>Confirm Pickup</Button>
+                          <Button size="sm" loading={verifyingId === d.id} onClick={() => handleOtp(d.id, 'confirm-pickup')}>Confirm Pickup</Button>
                           <Button size="sm" variant="danger" onClick={() => handleCancelAssignment(d.id)}>Cancel Trip</Button>
                         </>
                       )}

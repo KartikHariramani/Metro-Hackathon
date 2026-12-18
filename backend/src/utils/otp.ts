@@ -1,9 +1,12 @@
 import crypto from 'crypto';
 
 export function generateNumericOtp(digits = 6): string {
-  const min = Math.pow(10, digits - 1);
-  const max = Math.pow(10, digits) - 1;
-  return String(crypto.randomInt(min, max + 1));
+  const max = Math.pow(10, digits);
+  return String(crypto.randomInt(0, max)).padStart(digits, '0');
+}
+
+export function normalizeOtpInput(raw: unknown): string {
+  return String(raw ?? '').replace(/[\s-]+/g, '').trim();
 }
 
 export function hashToken(value: string): string {

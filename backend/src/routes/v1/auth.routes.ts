@@ -66,6 +66,7 @@ router.post(
         {
           user: profile,
           accessToken: sessionData.session?.access_token ?? null,
+          refreshToken: sessionData.session?.refresh_token ?? null,
           requiresEmailConfirmation: !sessionData.session,
         },
         'Account registered successfully',

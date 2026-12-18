@@ -7,6 +7,12 @@ import { supabaseAdmin } from '../../config/supabase';
 import { matchDeliveryToDrivers } from '../../services/routeMatchingService';
 import { emitToOrder, emitToOrg } from '../../sockets/socketServer';
 import { generateNumericOtp, hashToken } from '../../utils/otp';
+import {
+  checkDeliveryOtpPreconditions,
+  OTP_EXPIRY_HOURS,
+  validateOtpFormat,
+  verifyOtpHashMatch,
+} from '../../services/otpVerificationService';
 import { AppError } from '../../utils/AppError';
 import { sendSuccess } from '../../utils/response';
 
@@ -115,6 +121,7 @@ router.post(
 
       const pickupOtp = generateNumericOtp(6);
       const deliveryOtp = generateNumericOtp(6);
+      const otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_HOURS * 60 * 60 * 1000).toISOString();
       const updatedOffers = offerList.map((o: { driverId: string }) =>
         o.driverId === driver.id ? { ...o, offerStatus: 'accepted' } : o
       );
@@ -133,6 +140,14 @@ router.post(
           delivery_otp_hash: hashToken(deliveryOtp),
           pickup_otp_plain: pickupOtp,
           delivery_otp_plain: deliveryOtp,
+          pickup_otp_expires_at: otpExpiresAt,
+          delivery_otp_expires_at: otpExpiresAt,
+          pickup_otp_attempts: 0,
+          delivery_otp_attempts: 0,
+          pickup_otp_locked_until: null,
+          delivery_otp_locked_until: null,
+          pickup_verified_at: null,
+          delivery_verified_at: null,
           offers: updatedOffers,
         })
         .eq('id', req.params.id)
@@ -274,9 +289,10 @@ router.post(
   '/:id/confirm-pickup',
   requireAuth,
   requireRole('driver'),
-  validateBody(z.object({ otp: z.string().trim().length(6) })),
+  validateBody(z.object({ otp: z.string().min(1) })),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const normalizedOtp = validateOtpFormat(req.body.otp);
       const { data: driver } = await supabaseAdmin
         .from('drivers')
         .select('id')
@@ -288,22 +304,48 @@ router.post(
         .from('deliveries')
         .select('*')
         .eq('id', req.params.id)
-        .eq('assigned_driver_id', driver.id)
-        .single();
+        .maybeSingle();
 
-      if (!delivery || delivery.pickup_otp_hash !== hashToken(req.body.otp)) {
+      checkDeliveryOtpPreconditions(delivery, driver.id, 'pickup');
+      const check = verifyOtpHashMatch(delivery!, 'pickup', normalizedOtp);
+      if (!check.valid) {
+        await supabaseAdmin
+          .from('deliveries')
+          .update({
+            pickup_otp_attempts: check.nextAttempts,
+            pickup_otp_locked_until: check.lockedUntil,
+          })
+          .eq('id', delivery!.id);
+
+        if (check.lockedUntil) {
+          throw new AppError(429, 'MAX_ATTEMPTS_EXCEEDED', 'Maximum pickup OTP attempts exceeded. Locked for 15 minutes.');
+        }
         throw new AppError(400, 'INVALID_PICKUP_OTP', 'Invalid pickup OTP');
       }
 
+      const nowIso = new Date().toISOString();
       const { data: updated } = await supabaseAdmin
         .from('deliveries')
-        .update({ status: 'in_transit', picked_up_at: new Date().toISOString() })
-        .eq('id', delivery.id)
+        .update({
+          status: 'in_transit',
+          picked_up_at: nowIso,
+          pickup_verified_at: nowIso,
+          pickup_otp_plain: null,
+          pickup_otp_attempts: 0,
+          pickup_otp_locked_until: null,
+        })
+        .eq('id', delivery!.id)
+        .in('status', ['assigned', 'en_route_to_pickup'])
+        .is('pickup_verified_at', null)
         .select('*')
-        .single();
+        .maybeSingle();
 
-      await supabaseAdmin.from('orders').update({ status: 'in_transit' }).eq('id', delivery.order_id);
-      emitToOrder(delivery.order_id, 'order:status_updated', { orderId: delivery.order_id, status: 'in_transit' });
+      if (!updated) {
+        throw new AppError(409, 'DELIVERY_ALREADY_VERIFIED', 'Pickup has already been verified');
+      }
+
+      await supabaseAdmin.from('orders').update({ status: 'in_transit' }).eq('id', delivery!.order_id);
+      emitToOrder(delivery!.order_id, 'order:status_updated', { orderId: delivery!.order_id, status: 'in_transit' });
       sendSuccess(res, { delivery: updated }, 'Pickup confirmed');
     } catch (error) {
       next(error);
@@ -315,9 +357,10 @@ router.post(
   '/:id/confirm-delivery',
   requireAuth,
   requireRole('driver'),
-  validateBody(z.object({ otp: z.string().trim().length(6), proofOfDeliveryUrl: z.string().url().optional() })),
+  validateBody(z.object({ otp: z.string().min(1), proofOfDeliveryUrl: z.string().url().optional() })),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const normalizedOtp = validateOtpFormat(req.body.otp);
       const { data: driver } = await supabaseAdmin
         .from('drivers')
         .select('*')
@@ -329,34 +372,57 @@ router.post(
         .from('deliveries')
         .select('*')
         .eq('id', req.params.id)
-        .eq('assigned_driver_id', driver.id)
-        .single();
+        .maybeSingle();
 
-      if (!delivery || delivery.delivery_otp_hash !== hashToken(req.body.otp)) {
+      checkDeliveryOtpPreconditions(delivery, driver.id, 'delivery');
+      const check = verifyOtpHashMatch(delivery!, 'delivery', normalizedOtp);
+      if (!check.valid) {
+        await supabaseAdmin
+          .from('deliveries')
+          .update({
+            delivery_otp_attempts: check.nextAttempts,
+            delivery_otp_locked_until: check.lockedUntil,
+          })
+          .eq('id', delivery!.id);
+
+        if (check.lockedUntil) {
+          throw new AppError(429, 'MAX_ATTEMPTS_EXCEEDED', 'Maximum delivery OTP attempts exceeded. Locked for 15 minutes.');
+        }
         throw new AppError(400, 'INVALID_DELIVERY_OTP', 'Invalid delivery OTP');
       }
 
+      const nowIso = new Date().toISOString();
       const { data: updated } = await supabaseAdmin
         .from('deliveries')
         .update({
           status: 'delivered',
-          delivered_at: new Date().toISOString(),
+          delivered_at: nowIso,
+          delivery_verified_at: nowIso,
+          delivery_otp_plain: null,
+          delivery_otp_attempts: 0,
+          delivery_otp_locked_until: null,
           proof_of_delivery_url: req.body.proofOfDeliveryUrl ?? null,
         })
-        .eq('id', delivery.id)
+        .eq('id', delivery!.id)
+        .in('status', ['picked_up', 'in_transit'])
+        .is('delivery_verified_at', null)
         .select('*')
-        .single();
+        .maybeSingle();
+
+      if (!updated) {
+        throw new AppError(409, 'DELIVERY_ALREADY_VERIFIED', 'Delivery has already been verified');
+      }
 
       await supabaseAdmin
         .from('drivers')
         .update({
           completed_deliveries_count: driver.completed_deliveries_count + 1,
-          total_earnings: Number(driver.total_earnings) + Number(delivery.driver_payout_amount),
+          total_earnings: Number(driver.total_earnings) + Number(delivery!.driver_payout_amount),
         })
         .eq('id', driver.id);
 
-      await supabaseAdmin.from('orders').update({ status: 'delivered' }).eq('id', delivery.order_id);
-      emitToOrder(delivery.order_id, 'order:status_updated', { orderId: delivery.order_id, status: 'delivered' });
+      await supabaseAdmin.from('orders').update({ status: 'delivered' }).eq('id', delivery!.order_id);
+      emitToOrder(delivery!.order_id, 'order:status_updated', { orderId: delivery!.order_id, status: 'delivered' });
       sendSuccess(res, { delivery: updated }, 'Delivery confirmed');
     } catch (error) {
       next(error);

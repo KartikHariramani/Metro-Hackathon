@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import { api, setAccessToken } from '../../services/api';
+import { isSupabaseClientConfigured, supabase } from '../../services/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button, ErrorState, FormField } from '../../components/ui/DesignSystem';
 
@@ -37,6 +38,12 @@ export const RegisterPage: React.FC = () => {
       const res = await api.post('/auth/register', { fullName, email, phone, password, role });
       if (res.data.data.accessToken) {
         setAccessToken(res.data.data.accessToken);
+        if (isSupabaseClientConfigured() && res.data.data.refreshToken) {
+          await supabase.auth.setSession({
+            access_token: res.data.data.accessToken,
+            refresh_token: res.data.data.refreshToken,
+          });
+        }
         await refreshProfile();
         navigate('/onboarding');
       } else {
