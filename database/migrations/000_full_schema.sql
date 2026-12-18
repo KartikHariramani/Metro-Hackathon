@@ -830,5 +830,120 @@ CREATE TABLE IF NOT EXISTS commissions (
 CREATE INDEX IF NOT EXISTS idx_commissions_referrer ON commissions (referrer_user_id, status);
 
 -- ============================================
--- Done. All tables, enums, indexes, and functions created.
+-- RLS Policies for Extended Feature Tables (003-008)
+-- ============================================
+ALTER TABLE sos_broadcasts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sos_responses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sos_notification_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE driver_locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE delivery_location_pings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE register_scans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE borrow_loans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE corridor_relays ENABLE ROW LEVEL SECURITY;
+ALTER TABLE corridor_relay_legs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE priority_credits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commissions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "sos_broadcasts_select" ON sos_broadcasts;
+CREATE POLICY "sos_broadcasts_select" ON sos_broadcasts
+  FOR SELECT USING (
+    factory_org_id = current_user_org_id()
+    OR (current_user_role() IN ('supplier', 'factory') AND status = 'open')
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "sos_broadcasts_insert_factory" ON sos_broadcasts;
+CREATE POLICY "sos_broadcasts_insert_factory" ON sos_broadcasts
+  FOR INSERT WITH CHECK (factory_org_id = current_user_org_id());
+
+DROP POLICY IF EXISTS "sos_responses_select" ON sos_responses;
+CREATE POLICY "sos_responses_select" ON sos_responses
+  FOR SELECT USING (
+    responding_org_id = current_user_org_id()
+    OR EXISTS (
+      SELECT 1 FROM sos_broadcasts sb
+      WHERE sb.id = sos_responses.sos_broadcast_id AND sb.factory_org_id = current_user_org_id()
+    )
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "sos_notification_log_admin_only" ON sos_notification_log;
+CREATE POLICY "sos_notification_log_admin_only" ON sos_notification_log
+  FOR SELECT USING (current_user_role() = 'admin');
+
+DROP POLICY IF EXISTS "driver_locations_authorized" ON driver_locations;
+CREATE POLICY "driver_locations_authorized" ON driver_locations
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM drivers d WHERE d.id = driver_locations.driver_id AND d.user_id = auth.uid())
+    OR EXISTS (
+      SELECT 1 FROM deliveries del
+      JOIN orders o ON o.id = del.order_id
+      WHERE del.id = driver_locations.order_id
+        AND (o.factory_org_id = current_user_org_id() OR o.supplier_org_id = current_user_org_id())
+    )
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "delivery_pings_authorized" ON delivery_location_pings;
+CREATE POLICY "delivery_pings_authorized" ON delivery_location_pings
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM drivers d WHERE d.id = delivery_location_pings.driver_id AND d.user_id = auth.uid())
+    OR EXISTS (
+      SELECT 1 FROM deliveries del
+      JOIN orders o ON o.id = del.order_id
+      WHERE del.id = delivery_location_pings.delivery_id
+        AND (o.factory_org_id = current_user_org_id() OR o.supplier_org_id = current_user_org_id())
+    )
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "register_scans_supplier_or_admin" ON register_scans;
+CREATE POLICY "register_scans_supplier_or_admin" ON register_scans
+  FOR ALL USING (supplier_org_id = current_user_org_id() OR current_user_role() = 'admin');
+
+DROP POLICY IF EXISTS "borrow_loans_parties_or_admin" ON borrow_loans;
+CREATE POLICY "borrow_loans_parties_or_admin" ON borrow_loans
+  FOR SELECT USING (
+    borrower_org_id = current_user_org_id()
+    OR lender_org_id = current_user_org_id()
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "corridor_relays_parties_or_admin" ON corridor_relays;
+CREATE POLICY "corridor_relays_parties_or_admin" ON corridor_relays
+  FOR SELECT USING (
+    factory_org_id = current_user_org_id()
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "corridor_relay_legs_authorized" ON corridor_relay_legs;
+CREATE POLICY "corridor_relay_legs_authorized" ON corridor_relay_legs
+  FOR SELECT USING (
+    EXISTS (SELECT 1 FROM drivers d WHERE d.id = corridor_relay_legs.driver_id AND d.user_id = auth.uid())
+    OR EXISTS (
+      SELECT 1 FROM corridor_relays cr
+      WHERE cr.id = corridor_relay_legs.relay_id AND cr.factory_org_id = current_user_org_id()
+    )
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "referrals_own_or_admin" ON referrals;
+CREATE POLICY "referrals_own_or_admin" ON referrals
+  FOR SELECT USING (
+    referrer_user_id = auth.uid()
+    OR referred_user_id = auth.uid()
+    OR current_user_role() = 'admin'
+  );
+
+DROP POLICY IF EXISTS "priority_credits_org_or_admin" ON priority_credits;
+CREATE POLICY "priority_credits_org_or_admin" ON priority_credits
+  FOR SELECT USING (org_id = current_user_org_id() OR current_user_role() = 'admin');
+
+DROP POLICY IF EXISTS "commissions_own_or_admin" ON commissions;
+CREATE POLICY "commissions_own_or_admin" ON commissions
+  FOR SELECT USING (referrer_user_id = auth.uid() OR current_user_role() = 'admin');
+
+-- ============================================
+-- Done. All tables, enums, indexes, RLS policies, and functions created.
 -- ============================================

@@ -12,7 +12,8 @@ ALTER TABLE borrow_loans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE corridor_relays ENABLE ROW LEVEL SECURITY;
 ALTER TABLE corridor_relay_legs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE referral_rewards ENABLE ROW LEVEL SECURITY;
+ALTER TABLE priority_credits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commissions ENABLE ROW LEVEL SECURITY;
 
 -- 2. sos_broadcasts & sos_responses
 CREATE POLICY "sos_broadcasts_select" ON sos_broadcasts
@@ -92,7 +93,7 @@ CREATE POLICY "corridor_relay_legs_authorized" ON corridor_relay_legs
     OR current_user_role() = 'admin'
   );
 
--- 7. referrals & referral_rewards (own user or admin)
+-- 7. referrals, priority_credits & commissions (own user/org or admin)
 CREATE POLICY "referrals_own_or_admin" ON referrals
   FOR SELECT USING (
     referrer_user_id = auth.uid()
@@ -100,5 +101,8 @@ CREATE POLICY "referrals_own_or_admin" ON referrals
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY "referral_rewards_own_or_admin" ON referral_rewards
-  FOR SELECT USING (user_id = auth.uid() OR current_user_role() = 'admin');
+CREATE POLICY "priority_credits_org_or_admin" ON priority_credits
+  FOR SELECT USING (org_id = current_user_org_id() OR current_user_role() = 'admin');
+
+CREATE POLICY "commissions_own_or_admin" ON commissions
+  FOR SELECT USING (referrer_user_id = auth.uid() OR current_user_role() = 'admin');
