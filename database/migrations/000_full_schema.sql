@@ -417,46 +417,56 @@ ALTER TABLE disputes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY IF NOT EXISTS "profiles_select_own_or_admin" ON profiles
+DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON profiles;
+CREATE POLICY "profiles_select_own_or_admin" ON profiles
   FOR SELECT USING (id = auth.uid() OR current_user_role() = 'admin');
 
-CREATE POLICY IF NOT EXISTS "profiles_update_own" ON profiles
+DROP POLICY IF EXISTS "profiles_update_own" ON profiles;
+CREATE POLICY "profiles_update_own" ON profiles
   FOR UPDATE USING (id = auth.uid());
 
-CREATE POLICY IF NOT EXISTS "orgs_select_verified_or_own_or_admin" ON organisations
+DROP POLICY IF EXISTS "orgs_select_verified_or_own_or_admin" ON organisations;
+CREATE POLICY "orgs_select_verified_or_own_or_admin" ON organisations
   FOR SELECT USING (
     verification_status = 'verified'
     OR id = current_user_org_id()
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "orgs_insert_authenticated" ON organisations
+DROP POLICY IF EXISTS "orgs_insert_authenticated" ON organisations;
+CREATE POLICY "orgs_insert_authenticated" ON organisations
   FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
 
-CREATE POLICY IF NOT EXISTS "orgs_update_own_or_admin" ON organisations
+DROP POLICY IF EXISTS "orgs_update_own_or_admin" ON organisations;
+CREATE POLICY "orgs_update_own_or_admin" ON organisations
   FOR UPDATE USING (id = current_user_org_id() OR current_user_role() = 'admin');
 
-CREATE POLICY IF NOT EXISTS "listings_select_active_or_owner_or_admin" ON supplier_listings
+DROP POLICY IF EXISTS "listings_select_active_or_owner_or_admin" ON supplier_listings;
+CREATE POLICY "listings_select_active_or_owner_or_admin" ON supplier_listings
   FOR SELECT USING (
     (is_active = TRUE AND is_deleted = FALSE AND moderation_status = 'approved')
     OR supplier_org_id = current_user_org_id()
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "listings_modify_owner_supplier" ON supplier_listings
+DROP POLICY IF EXISTS "listings_modify_owner_supplier" ON supplier_listings;
+CREATE POLICY "listings_modify_owner_supplier" ON supplier_listings
   FOR ALL USING (supplier_org_id = current_user_org_id() OR current_user_role() = 'admin');
 
-CREATE POLICY IF NOT EXISTS "requests_select_factory_supplier_admin" ON part_requests
+DROP POLICY IF EXISTS "requests_select_factory_supplier_admin" ON part_requests;
+CREATE POLICY "requests_select_factory_supplier_admin" ON part_requests
   FOR SELECT USING (
     factory_org_id = current_user_org_id()
     OR (current_user_role() = 'supplier' AND status IN ('open', 'quoted'))
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "requests_insert_factory" ON part_requests
+DROP POLICY IF EXISTS "requests_insert_factory" ON part_requests;
+CREATE POLICY "requests_insert_factory" ON part_requests
   FOR INSERT WITH CHECK (factory_org_id = current_user_org_id());
 
-CREATE POLICY IF NOT EXISTS "quotations_select_parties_or_admin" ON quotations
+DROP POLICY IF EXISTS "quotations_select_parties_or_admin" ON quotations;
+CREATE POLICY "quotations_select_parties_or_admin" ON quotations
   FOR SELECT USING (
     supplier_org_id = current_user_org_id()
     OR EXISTS (
@@ -466,26 +476,31 @@ CREATE POLICY IF NOT EXISTS "quotations_select_parties_or_admin" ON quotations
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "quotations_insert_supplier" ON quotations
+DROP POLICY IF EXISTS "quotations_insert_supplier" ON quotations;
+CREATE POLICY "quotations_insert_supplier" ON quotations
   FOR INSERT WITH CHECK (supplier_org_id = current_user_org_id());
 
-CREATE POLICY IF NOT EXISTS "orders_select_parties_or_admin" ON orders
+DROP POLICY IF EXISTS "orders_select_parties_or_admin" ON orders;
+CREATE POLICY "orders_select_parties_or_admin" ON orders
   FOR SELECT USING (
     factory_org_id = current_user_org_id()
     OR supplier_org_id = current_user_org_id()
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "drivers_select_own_or_admin" ON drivers
+DROP POLICY IF EXISTS "drivers_select_own_or_admin" ON drivers;
+CREATE POLICY "drivers_select_own_or_admin" ON drivers
   FOR SELECT USING (user_id = auth.uid() OR current_user_role() = 'admin');
 
-CREATE POLICY IF NOT EXISTS "driver_routes_own_or_admin" ON driver_routes
+DROP POLICY IF EXISTS "driver_routes_own_or_admin" ON driver_routes;
+CREATE POLICY "driver_routes_own_or_admin" ON driver_routes
   FOR ALL USING (
     EXISTS (SELECT 1 FROM drivers d WHERE d.id = driver_routes.driver_id AND d.user_id = auth.uid())
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "deliveries_select_authorized" ON deliveries
+DROP POLICY IF EXISTS "deliveries_select_authorized" ON deliveries;
+CREATE POLICY "deliveries_select_authorized" ON deliveries
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM drivers d WHERE d.id = deliveries.assigned_driver_id AND d.user_id = auth.uid()
@@ -497,16 +512,20 @@ CREATE POLICY IF NOT EXISTS "deliveries_select_authorized" ON deliveries
     OR current_user_role() = 'admin'
   );
 
-CREATE POLICY IF NOT EXISTS "notifications_own_only" ON notifications
+DROP POLICY IF EXISTS "notifications_own_only" ON notifications;
+CREATE POLICY "notifications_own_only" ON notifications
   FOR ALL USING (user_id = auth.uid());
 
-CREATE POLICY IF NOT EXISTS "disputes_parties_or_admin" ON disputes
+DROP POLICY IF EXISTS "disputes_parties_or_admin" ON disputes;
+CREATE POLICY "disputes_parties_or_admin" ON disputes
   FOR SELECT USING (raised_by_user_id = auth.uid() OR current_user_role() = 'admin');
 
-CREATE POLICY IF NOT EXISTS "payments_org_or_admin" ON payments
+DROP POLICY IF EXISTS "payments_org_or_admin" ON payments;
+CREATE POLICY "payments_org_or_admin" ON payments
   FOR SELECT USING (payer_org_id = current_user_org_id() OR current_user_role() = 'admin');
 
-CREATE POLICY IF NOT EXISTS "audit_logs_admin_only" ON audit_logs
+DROP POLICY IF EXISTS "audit_logs_admin_only" ON audit_logs;
+CREATE POLICY "audit_logs_admin_only" ON audit_logs
   FOR SELECT USING (current_user_role() = 'admin');
 
 -- ============================================
