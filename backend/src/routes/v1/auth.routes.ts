@@ -25,10 +25,13 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { fullName, email, phone, password, role } = req.body;
-      const { data: authData, error: authErr } = await supabasePublic.auth.signUp({
-        email: email.toLowerCase(),
+      const lowerEmail = email.toLowerCase();
+
+      const { data: authData, error: authErr } = await supabaseAdmin.auth.admin.createUser({
+        email: lowerEmail,
         password,
-        options: { data: { full_name: fullName, role } },
+        email_confirm: true,
+        user_metadata: { full_name: fullName, role },
       });
 
       if (authErr || !authData.user) {
@@ -40,7 +43,7 @@ router.post(
         .insert({
           id: authData.user.id,
           full_name: fullName,
-          email: email.toLowerCase(),
+          email: lowerEmail,
           phone,
           role,
           verification_status: 'pending',
@@ -49,15 +52,21 @@ router.post(
         .single();
 
       if (profErr) {
+        await supabaseAdmin.auth.admin.deleteUser(authData.user.id).catch(() => {});
         throw new AppError(409, 'PROFILE_CREATION_FAILED', profErr.message);
       }
+
+      const { data: sessionData } = await supabasePublic.auth.signInWithPassword({
+        email: lowerEmail,
+        password,
+      });
 
       sendSuccess(
         res,
         {
           user: profile,
-          accessToken: authData.session?.access_token ?? null,
-          requiresEmailConfirmation: !authData.session,
+          accessToken: sessionData.session?.access_token ?? null,
+          requiresEmailConfirmation: !sessionData.session,
         },
         'Account registered successfully',
         201
