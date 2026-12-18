@@ -239,7 +239,43 @@ router.get(
       if (req.user!.role === 'supplier') query = query.eq('supplier_org_id', req.user!.organisationId);
       const { data, error } = await query.limit(50);
       if (error) throw new AppError(400, 'FETCH_FAILED', error.message);
-      sendSuccess(res, data || []);
+      const ordersList = data || [];
+
+      if (ordersList.length === 0) {
+        sendSuccess(res, []);
+        return;
+      }
+
+      const orderIds = ordersList.map((o) => o.id);
+      const { data: deliveriesList } = await supabaseAdmin
+        .from('deliveries')
+        .select('id, order_id, status, pickup_zone_label, dropoff_zone_label, pickup_otp_plain, delivery_otp_plain, assigned_driver_id')
+        .in('order_id', orderIds);
+
+      const deliveryByOrder = new Map<string, Record<string, any>>(
+        (deliveriesList || []).map((d: Record<string, any>) => [String(d.order_id), d])
+      );
+      const role = req.user!.role;
+
+      const enriched = ordersList.map((order: Record<string, any>) => {
+        const del = deliveryByOrder.get(order.id);
+        return {
+          ...order,
+          delivery: del
+            ? {
+                id: del.id,
+                status: del.status,
+                pickup_zone_label: del.pickup_zone_label,
+                dropoff_zone_label: del.dropoff_zone_label,
+                assigned_driver_id: del.assigned_driver_id,
+                pickup_otp_plain: role === 'supplier' || role === 'admin' ? del.pickup_otp_plain : undefined,
+                delivery_otp_plain: role === 'factory' || role === 'admin' ? del.delivery_otp_plain : undefined,
+              }
+            : null,
+        };
+      });
+
+      sendSuccess(res, enriched);
     } catch (error) {
       next(error);
     }
@@ -306,7 +342,21 @@ router.patch(
         .single();
       if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found');
 
+      const role = req.user!.role;
+      const isFactory = order.factory_org_id === req.user!.organisationId;
+      const isSupplier = order.supplier_org_id === req.user!.organisationId;
+      if (role !== 'admin' && !isFactory && !isSupplier) {
+        throw new AppError(403, 'FORBIDDEN_ORG_ACCESS', 'Access denied to this order');
+      }
+
       const nextStatus = req.body.status;
+      if (role === 'supplier' && !['preparing', 'ready_for_pickup'].includes(nextStatus)) {
+        throw new AppError(403, 'FORBIDDEN_STATUS_CHANGE', 'Suppliers can only transition orders to preparing or ready_for_pickup');
+      }
+      if (role === 'factory' && !['completed', 'cancelled'].includes(nextStatus)) {
+        throw new AppError(403, 'FORBIDDEN_STATUS_CHANGE', 'Factories can only mark orders completed or cancelled');
+      }
+
       if (!ALLOWED_TRANSITIONS[order.status]?.includes(nextStatus)) {
         throw new AppError(422, 'INVALID_STATE_TRANSITION', `Cannot transition from ${order.status} to ${nextStatus}`);
       }

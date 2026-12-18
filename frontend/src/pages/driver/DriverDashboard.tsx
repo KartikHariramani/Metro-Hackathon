@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, Navigation, Route, Truck, Wallet } from 'lucide-react';
+import { LayoutDashboard, MapPin, Navigation, Route, Truck, Wallet } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import {
   Button,
@@ -12,9 +13,10 @@ import {
   StatCard,
   StatusBadge,
 } from '../../components/ui/DesignSystem';
+import { DeliveryPipelineAnimation } from '../../components/ui/DeliveryPipelineAnimation';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { DeliveryOfferItem } from '../../types';
+import { DeliveryOfferItem, DriverRouteItem } from '../../types';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -25,8 +27,10 @@ const NAV_ITEMS = [
 
 export const DriverDashboard: React.FC = () => {
   const { driver, refreshProfile } = useAuth();
+  const navigate = useNavigate();
   const [activeNav, setActiveNav] = useState('overview');
   const [offers, setOffers] = useState<DeliveryOfferItem[]>([]);
+  const [routes, setRoutes] = useState<DriverRouteItem[]>([]);
   const [activeDeliveries, setActiveDeliveries] = useState<
     Array<{ id: string; status: string; pickup_zone_label: string; dropoff_zone_label: string; driver_payout_amount: number }>
   >([]);
@@ -44,12 +48,14 @@ export const DriverDashboard: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [offersRes, activeRes] = await Promise.all([
+      const [offersRes, activeRes, routesRes] = await Promise.all([
         api.get('/deliveries/offers').catch(() => ({ data: { data: { offers: [] } } })),
         api.get('/deliveries/active').catch(() => ({ data: { data: { deliveries: [] } } })),
+        api.get('/driver-routes').catch(() => ({ data: { data: { routes: [] } } })),
       ]);
       setOffers(offersRes.data.data.offers || []);
       setActiveDeliveries(activeRes.data.data.deliveries || []);
+      setRoutes(routesRes.data.data.routes || []);
     } finally {
       setLoading(false);
     }
@@ -58,6 +64,19 @@ export const DriverDashboard: React.FC = () => {
   useEffect(() => {
     fetchAll();
   }, []);
+
+  const handleToggleAvailability = async () => {
+    if (!driver) return;
+    setError('');
+    try {
+      const nextVal = !(driver.is_available ?? true);
+      await api.patch('/drivers/me/availability', { isAvailable: nextVal });
+      await refreshProfile();
+      setNotice(nextVal ? 'You are now Online and receiving route offers.' : 'You are now Offline.');
+    } catch {
+      setError('Could not update availability');
+    }
+  };
 
   const handlePublishRoute = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +118,29 @@ export const DriverDashboard: React.FC = () => {
     }
   };
 
+  const handleRejectOffer = async (deliveryId: string) => {
+    setError('');
+    try {
+      await api.post(`/deliveries/${deliveryId}/reject`);
+      setNotice('Offer declined.');
+      fetchAll();
+    } catch {
+      setError('Could not decline offer');
+    }
+  };
+
+  const handleCancelAssignment = async (deliveryId: string) => {
+    setError('');
+    try {
+      await api.post(`/deliveries/${deliveryId}/cancel-assignment`);
+      setNotice('Assignment cancelled; delivery returned to matching pool.');
+      fetchAll();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
+      setError(msg || 'Could not cancel assignment');
+    }
+  };
+
   const handleOtp = async (deliveryId: string, action: 'confirm-pickup' | 'confirm-delivery') => {
     setError('');
     try {
@@ -112,12 +154,26 @@ export const DriverDashboard: React.FC = () => {
     }
   };
 
+  const isAvailable = driver?.is_available ?? true;
+
   return (
     <DashboardLayout navItems={NAV_ITEMS} activeNav={activeNav} onSelectNav={setActiveNav}>
       <PageHeading
         eyebrow="DELIVERY PARTNER PORTAL"
         title="Route-Matched Logistics & Earnings"
         subtitle="Publish your planned journey and earn incremental income on compatible industrial deliveries."
+        action={
+          driver && (
+            <Button
+              size="sm"
+              variant={isAvailable ? 'primary' : 'secondary'}
+              onClick={handleToggleAvailability}
+            >
+              <span className={`w-2 h-2 rounded-full ${isAvailable ? 'bg-emerald-400' : 'bg-slate-400'}`} />
+              {isAvailable ? 'Available for Offers' : 'Offline (Paused)'}
+            </Button>
+          )
+        }
       />
 
       {error && <div className="mb-4"><ErrorState message={error} onRetry={fetchAll} /></div>}
@@ -125,7 +181,7 @@ export const DriverDashboard: React.FC = () => {
       {loading && <LoadingState />}
 
       {activeNav === 'overview' && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           <StatCard label="Vehicle" value={driver?.vehicle_type?.replace('_', ' ') || '—'} tone="blue" />
           <StatCard label="Completed Trips" value={driver?.completed_deliveries_count ?? 0} tone="white" />
           <StatCard label="Total Earnings" value={`₹${driver?.total_earnings ?? 0}`} tone="green" icon={<Wallet className="w-5 h-5" />} />
@@ -134,17 +190,35 @@ export const DriverDashboard: React.FC = () => {
       )}
 
       {activeNav === 'routes' && (
-        <ContentCard category="ROUTE AVAILABILITY" title="Publish Intended Travel Route" tone="blue" className="max-w-xl">
-          <form onSubmit={handlePublishRoute} className="space-y-4">
-            <FormField label="Origin Location"><input required value={originAddress} onChange={(e) => setOriginAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
-            <FormField label="Destination"><input required value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
-            <div className="grid grid-cols-2 gap-3">
-              <FormField label="Max Detour (km)"><input type="number" required value={maxDetourKm} onChange={(e) => setMaxDetourKm(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
-              <FormField label="Available Capacity (kg)"><input type="number" required value={availableWeightKg} onChange={(e) => setAvailableWeightKg(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
-            </div>
-            <Button type="submit">Publish Route</Button>
-          </form>
-        </ContentCard>
+        <div className="grid lg:grid-cols-3 gap-6">
+          <ContentCard category="ROUTE AVAILABILITY" title="Publish Intended Travel Route" tone="blue">
+            <form onSubmit={handlePublishRoute} className="space-y-4">
+              <FormField label="Origin Location"><input required value={originAddress} onChange={(e) => setOriginAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+              <FormField label="Destination"><input required value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Max Detour (km)"><input type="number" required value={maxDetourKm} onChange={(e) => setMaxDetourKm(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+                <FormField label="Capacity (kg)"><input type="number" required value={availableWeightKg} onChange={(e) => setAvailableWeightKg(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></FormField>
+              </div>
+              <Button type="submit" className="w-full">Publish Route</Button>
+            </form>
+          </ContentCard>
+
+          <div className="lg:col-span-2 space-y-4">
+            {routes.length === 0 ? (
+              <EmptyState title="No routes published yet" description="Publish your upcoming corridor journey on the left to match with deliveries." />
+            ) : (
+              routes.map((rt) => (
+                <ContentCard key={rt.id} category="PUBLISHED CORRIDOR" title={`${rt.origin_address} → ${rt.destination_address}`} action={<StatusBadge status={rt.status} />}>
+                  <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+                    <span>Max Detour: <strong>{rt.max_detour_km} km</strong></span>
+                    <span>Remaining Capacity: <strong>{rt.available_weight_kg} kg</strong></span>
+                    <span>Departs: {new Date(rt.departure_time).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                  </div>
+                </ContentCard>
+              ))
+            )}
+          </div>
+        </div>
       )}
 
       {activeNav === 'opportunities' && (
@@ -158,8 +232,9 @@ export const DriverDashboard: React.FC = () => {
                   <div className="text-sm text-slate-600">
                     +{o.offer.detourKm} km detour • +{o.offer.additionalMinutes} min • {o.packageWeightKg} kg
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-bold text-emerald-700">₹{o.offer.payoutAmount}</span>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-lg font-bold text-emerald-700 mr-1">₹{o.offer.payoutAmount}</span>
+                    <Button size="sm" variant="secondary" onClick={() => handleRejectOffer(o.deliveryId)}>Decline</Button>
                     <Button size="sm" onClick={() => handleAccept(o)}>Accept Delivery</Button>
                   </div>
                 </div>
@@ -176,23 +251,32 @@ export const DriverDashboard: React.FC = () => {
           ) : (
             activeDeliveries.map((d) => (
               <ContentCard key={d.id} category="ACTIVE TRIP" title={`${d.pickup_zone_label} → ${d.dropoff_zone_label}`}>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                <div className="space-y-4">
+                  <DeliveryPipelineAnimation status={d.status} compact />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-sm font-semibold text-emerald-700">Payout: ₹{d.driver_payout_amount}</span>
-                    <StatusBadge status={d.status} />
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={d.status} />
+                      <Button size="sm" variant="secondary" onClick={() => navigate(`/track/${d.id}`)}>
+                        <MapPin className="w-3.5 h-3.5" /> Live View
+                      </Button>
+                    </div>
                   </div>
-                  {(d.status === 'assigned' || d.status === 'in_transit') && (
-                    <div className="flex flex-wrap gap-2">
+                  {(d.status === 'assigned' || d.status === 'en_route_to_pickup' || d.status === 'in_transit') && (
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
-                        placeholder={d.status === 'assigned' ? 'Enter 6-digit Pickup OTP' : 'Enter 6-digit Delivery OTP'}
+                        placeholder={d.status === 'in_transit' ? 'Enter 6-digit Delivery OTP' : 'Enter 6-digit Pickup OTP'}
                         value={otpInputs[d.id] || ''}
                         onChange={(e) => setOtpInputs({ ...otpInputs, [d.id]: e.target.value })}
-                        className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-mono"
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-mono w-full sm:w-56"
                       />
-                      {d.status === 'assigned' ? (
-                        <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-pickup')}>Confirm Pickup</Button>
-                      ) : (
+                      {d.status === 'in_transit' ? (
                         <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-delivery')}>Confirm Delivery</Button>
+                      ) : (
+                        <>
+                          <Button size="sm" onClick={() => handleOtp(d.id, 'confirm-pickup')}>Confirm Pickup</Button>
+                          <Button size="sm" variant="danger" onClick={() => handleCancelAssignment(d.id)}>Cancel Trip</Button>
+                        </>
                       )}
                     </div>
                   )}

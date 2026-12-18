@@ -1,5 +1,6 @@
-import React from 'react';
-import { AlertTriangle, Bell, Inbox, Search, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Bell, Check, Inbox, Search, X } from 'lucide-react';
+import { AppNotification } from '../../types';
 
 export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -87,11 +88,11 @@ export const StatCard: React.FC<{
 
   return (
     <div
-      className={`${toneClass} rounded-2xl border border-slate-200 p-5 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.20)] flex items-start justify-between gap-3`}
+      className={`${toneClass} rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_24px_-6px_rgba(29,78,216,0.12)] transition-all duration-200 flex items-start justify-between gap-2.5 sm:gap-3`}
     >
-      <div>
-        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</div>
-        <div className="text-2xl font-bold text-slate-900 mt-1.5">{value}</div>
+      <div className="min-w-0">
+        <div className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">{label}</div>
+        <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 sm:mt-1.5">{value}</div>
       </div>
       {icon && (
         <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-blue-700">
@@ -119,23 +120,23 @@ export const ContentCard: React.FC<{
 
   return (
     <div
-      className={`${bg} rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.18)] ${className}`}
+      className={`${bg} rounded-2xl border border-slate-200/90 shadow-[0_2px_12px_-3px_rgba(15,23,42,0.06)] transition-shadow duration-200 ${className}`}
     >
       {(title || category || action) && (
-        <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4">
-          <div>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
             {category && (
               <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700 mb-0.5">
                 {category}
               </div>
             )}
-            {title && <h3 className="text-base font-bold text-slate-900">{title}</h3>}
+            {title && <h3 className="text-base font-bold text-slate-900 break-words">{title}</h3>}
             {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
           </div>
           {action}
         </div>
       )}
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </div>
   );
 };
@@ -148,9 +149,9 @@ export const Button: React.FC<
   }
 > = ({ variant = 'primary', size = 'md', loading, disabled, children, className = '', ...props }) => {
   const variants = {
-    primary: 'bg-blue-700 text-white hover:bg-blue-800 border-blue-800',
-    secondary: 'bg-white text-slate-800 hover:bg-slate-50 border-slate-300',
-    danger: 'bg-red-600 text-white hover:bg-red-700 border-red-700',
+    primary: 'bg-blue-700 text-white hover:bg-blue-600 border-blue-700 shadow-sm shadow-blue-700/20',
+    secondary: 'bg-white text-slate-800 hover:bg-slate-50 border-slate-200 shadow-xs',
+    danger: 'bg-red-600 text-white hover:bg-red-700 border-red-600 shadow-sm shadow-red-600/20',
   };
   const sizes = {
     sm: 'px-3.5 py-1.5 text-xs',
@@ -184,7 +185,7 @@ export const SearchBar: React.FC<{
   onChange: (val: string) => void;
   placeholder?: string;
 }> = ({ value, onChange, placeholder = 'Search...' }) => (
-  <div className="relative flex-1 min-w-52">
+  <div className="relative flex-1 min-w-0 w-full sm:min-w-52">
     <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
     <input
       value={value}
@@ -261,7 +262,7 @@ export const Modal: React.FC<{
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-[6px_6px_0px_0px_#1D4ED8] w-full max-w-lg p-6">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
           <h3 className="font-bold text-slate-900">{title}</h3>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-700 cursor-pointer">
@@ -274,14 +275,98 @@ export const Modal: React.FC<{
   );
 };
 
-export const NotificationPanel: React.FC<{ unreadCount: number }> = ({ unreadCount }) => (
-  <div className="relative p-2 rounded-full bg-slate-100 text-slate-700">
-    <Bell className="w-4 h-4" />
-    {unreadCount > 0 && (
-      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-700 text-white text-[10px] font-bold flex items-center justify-center">
-        {unreadCount}
-      </span>
-    )}
+export const NotificationPanel: React.FC<{
+  unreadCount: number;
+  notifications?: AppNotification[];
+  onMarkRead?: (id: string) => void;
+  onMarkAllRead?: () => void;
+}> = ({ unreadCount, notifications = [], onMarkRead, onMarkAllRead }) => {
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
+  return (
+    <div ref={panelRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="relative p-2 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-700 transition-colors cursor-pointer"
+        aria-label="Notifications"
+      >
+        <Bell className="w-4 h-4" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-blue-700 text-white text-[10px] font-bold flex items-center justify-center">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Notifications ({unreadCount} unread)
+            </span>
+            {unreadCount > 0 && onMarkAllRead && (
+              <button
+                type="button"
+                onClick={onMarkAllRead}
+                className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer flex items-center gap-1"
+              >
+                <Check className="w-3 h-3" /> Mark all read
+              </button>
+            )}
+          </div>
+          <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+            {notifications.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500">No notifications yet.</div>
+            ) : (
+              notifications.slice(0, 12).map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => !n.is_read && onMarkRead?.(n.id)}
+                  className={`w-full text-left px-4 py-3 transition-colors ${
+                    n.is_read ? 'bg-white' : 'bg-blue-50/60 hover:bg-blue-50 cursor-pointer'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900">{n.title}</span>
+                    {!n.is_read && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1" />}
+                  </div>
+                  <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{n.message}</p>
+                  <div className="text-[10px] text-slate-400 mt-1">
+                    {new Date(n.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const SkeletonCards: React.FC<{ count?: number }> = ({ count = 3 }) => (
+  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {Array.from({ length: count }).map((_, i) => (
+      <div key={i} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 animate-pulse">
+        <div className="h-3 w-24 bg-slate-200 rounded" />
+        <div className="h-4 w-3/4 bg-slate-200 rounded" />
+        <div className="h-3 w-1/2 bg-slate-100 rounded" />
+      </div>
+    ))}
   </div>
 );
 

@@ -31,6 +31,19 @@ router.get('/', requireAuth, async (req: Request, res: Response, next: NextFunct
   }
 });
 
+router.patch('/read-all', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await supabaseAdmin
+      .from('notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq('user_id', req.user!.userId)
+      .eq('is_read', false);
+    sendSuccess(res, { updated: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.patch('/:id/read', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     await supabaseAdmin

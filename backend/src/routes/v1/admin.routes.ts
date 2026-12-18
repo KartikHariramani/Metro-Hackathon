@@ -148,7 +148,7 @@ router.patch(
   validateBody(z.object({ status: z.enum(['resolved', 'closed']), resolutionNotes: z.string().min(5) })),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { data: dispute } = await supabaseAdmin
+      const { data: dispute, error } = await supabaseAdmin
         .from('disputes')
         .update({
           status: req.body.status,
@@ -159,7 +159,65 @@ router.patch(
         .eq('id', req.params.id)
         .select('*')
         .single();
+      if (error || !dispute) throw new AppError(404, 'DISPUTE_NOT_FOUND', 'Dispute not found');
+
+      await supabaseAdmin.from('audit_logs').insert({
+        actor_user_id: req.user!.userId,
+        actor_role: 'admin',
+        action: `DISPUTE_${req.body.status.toUpperCase()}`,
+        target_table: 'disputes',
+        target_id: dispute.id,
+        metadata: { resolutionNotes: req.body.resolutionNotes },
+      });
+
       sendSuccess(res, { dispute });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.get('/listings', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { data: listings, error } = await supabaseAdmin
+      .from('supplier_listings')
+      .select('*, organisations(name, city)')
+      .eq('is_deleted', false)
+      .order('updated_at', { ascending: false })
+      .limit(100);
+    if (error) throw new AppError(400, 'FETCH_FAILED', error.message);
+    sendSuccess(res, { listings: listings || [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch(
+  '/listings/:id/moderate',
+  validateBody(z.object({ moderationStatus: z.enum(['approved', 'flagged', 'removed']), reason: z.string().max(300).default('') })),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { data: listing, error } = await supabaseAdmin
+        .from('supplier_listings')
+        .update({
+          moderation_status: req.body.moderationStatus,
+          is_active: req.body.moderationStatus === 'approved',
+        })
+        .eq('id', req.params.id)
+        .select('*')
+        .single();
+      if (error || !listing) throw new AppError(404, 'LISTING_NOT_FOUND', 'Listing not found');
+
+      await supabaseAdmin.from('audit_logs').insert({
+        actor_user_id: req.user!.userId,
+        actor_role: 'admin',
+        action: `LISTING_${req.body.moderationStatus.toUpperCase()}`,
+        target_table: 'supplier_listings',
+        target_id: listing.id,
+        metadata: { reason: req.body.reason },
+      });
+
+      sendSuccess(res, { listing });
     } catch (error) {
       next(error);
     }

@@ -144,6 +144,22 @@ router.post(
         throw new AppError(409, 'DELIVERY_ALREADY_ASSIGNED', 'Delivery was already claimed by another driver');
       }
 
+      // Deduct reserved capacity from the driver's active route
+      const { data: routeRow } = await supabaseAdmin
+        .from('driver_routes')
+        .select('available_weight_kg, available_volume_cm3')
+        .eq('id', matchingOffer.driverRouteId)
+        .single();
+      if (routeRow) {
+        await supabaseAdmin
+          .from('driver_routes')
+          .update({
+            available_weight_kg: Math.max(0, Number(routeRow.available_weight_kg) - Number(assigned.package_weight_kg)),
+            available_volume_cm3: Math.max(0, Number(routeRow.available_volume_cm3) - Number(assigned.package_volume_cm3)),
+          })
+          .eq('id', matchingOffer.driverRouteId);
+      }
+
       emitToOrder(assigned.order_id, 'delivery:assigned', { deliveryId: assigned.id, driverId: driver.id });
       sendSuccess(res, { delivery: assigned }, 'Delivery assigned successfully');
     } catch (error) {
@@ -178,6 +194,76 @@ router.post(
         await matchDeliveryToDrivers(String(req.params.id));
       }
       sendSuccess(res, { rejected: true }, 'Offer declined');
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
+  '/:id/cancel-assignment',
+  requireAuth,
+  requireRole('driver'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { data: driver } = await supabaseAdmin
+        .from('drivers')
+        .select('id')
+        .eq('user_id', req.user!.userId)
+        .single();
+      if (!driver) throw new AppError(404, 'DRIVER_NOT_FOUND', 'Driver not found');
+
+      const { data: delivery } = await supabaseAdmin
+        .from('deliveries')
+        .select('*')
+        .eq('id', req.params.id)
+        .eq('assigned_driver_id', driver.id)
+        .single();
+      if (!delivery) throw new AppError(404, 'DELIVERY_NOT_FOUND', 'Assigned delivery not found');
+      if (!['assigned', 'en_route_to_pickup'].includes(delivery.status)) {
+        throw new AppError(422, 'CANNOT_CANCEL_AFTER_PICKUP', 'Cannot cancel assignment after part has been picked up');
+      }
+
+      if (delivery.assigned_route_id) {
+        const { data: routeRow } = await supabaseAdmin
+          .from('driver_routes')
+          .select('available_weight_kg, available_volume_cm3')
+          .eq('id', delivery.assigned_route_id)
+          .single();
+        if (routeRow) {
+          await supabaseAdmin
+            .from('driver_routes')
+            .update({
+              available_weight_kg: Number(routeRow.available_weight_kg) + Number(delivery.package_weight_kg),
+              available_volume_cm3: Number(routeRow.available_volume_cm3) + Number(delivery.package_volume_cm3),
+            })
+            .eq('id', delivery.assigned_route_id);
+        }
+      }
+
+      const offerList = Array.isArray(delivery.offers) ? delivery.offers : [];
+      const updatedOffers = offerList.map((o: { driverId: string }) =>
+        o.driverId === driver.id ? { ...o, offerStatus: 'rejected' } : o
+      );
+
+      await supabaseAdmin
+        .from('deliveries')
+        .update({
+          status: 'matching',
+          assigned_driver_id: null,
+          assigned_route_id: null,
+          assigned_at: null,
+          pickup_otp_hash: null,
+          delivery_otp_hash: null,
+          pickup_otp_plain: null,
+          delivery_otp_plain: null,
+          offers: updatedOffers,
+        })
+        .eq('id', delivery.id);
+
+      await matchDeliveryToDrivers(delivery.id);
+      emitToOrder(delivery.order_id, 'delivery:reassigned', { deliveryId: delivery.id });
+      sendSuccess(res, { cancelled: true }, 'Assignment cancelled and delivery returned to matching pool');
     } catch (error) {
       next(error);
     }
@@ -388,7 +474,7 @@ router.get(
     try {
       const { data: delivery } = await supabaseAdmin
         .from('deliveries')
-        .select('*, orders(factory_org_id, supplier_org_id, item_snapshot, urgency, required_by, status)')
+        .select('*, orders(id, order_number, factory_org_id, supplier_org_id, item_snapshot, urgency, required_by, status)')
         .eq('id', req.params.id)
         .single();
       if (!delivery) throw new AppError(404, 'DELIVERY_NOT_FOUND', 'Delivery not found');
@@ -413,11 +499,11 @@ router.get(
         throw new AppError(403, 'FORBIDDEN_ORG_ACCESS', 'Access denied');
       }
 
-      // Latest driver location
+      // Latest driver location (stored by order_id)
       const { data: location } = await supabaseAdmin
         .from('driver_locations')
         .select('lat, lng, source, accuracy_m, updated_at')
-        .eq('order_id', delivery.id)
+        .eq('order_id', delivery.order_id)
         .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -455,7 +541,8 @@ router.get(
           estimated_detour_km: delivery.estimated_detour_km,
         },
         order: {
-          id: order?.id,
+          id: order?.id ?? delivery.order_id,
+          order_number: order?.order_number ?? null,
           item_snapshot: order?.item_snapshot,
           urgency: order?.urgency,
           required_by: order?.required_by,
