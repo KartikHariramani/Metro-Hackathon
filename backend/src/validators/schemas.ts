@@ -75,6 +75,35 @@ export const createRequestSchema = z.object({
   searchRadiusKm: z.number().min(5).max(250).default(50),
 });
 
+export const createSosBroadcastSchema = z.object({
+  partTitle: z.string().trim().min(3).max(180),
+  partNumber: z.string().trim().max(64).optional().nullable(),
+  brandPreference: z.string().trim().max(80).optional().nullable(),
+  category: z.enum(PART_CATEGORIES),
+  quantity: z.number().int().min(1).default(1),
+  urgency: z.enum(['normal', 'urgent', 'production_stopping']).default('production_stopping'),
+  estimatedDowntimeCostPerHour: z.number().min(0).default(0),
+  aiExtractedSpecs: z.record(z.string()).default({}),
+  ocrExtractedText: z.string().max(5000).default(''),
+  images: z.array(z.string().url()).max(5).default([]),
+  voiceNoteUrl: z.string().url().optional().nullable(),
+  searchRadiusKm: z.number().min(1).max(50).default(10),
+});
+
+export const respondToSosSchema = z.object({
+  responseType: z.enum(['yes_have_it', 'no_dont_have_it']),
+  estimatedPrice: z.number().min(0).optional().nullable(),
+  availableQuantity: z.number().int().min(0).optional().nullable(),
+  canLendBorrow: z.boolean().default(false),
+  message: z.string().max(1000).default(''),
+});
+
+export const blastSosSchema = z.object({
+  searchRadiusKm: z.number().min(1).max(50).default(10),
+  includeDealers: z.boolean().default(true),
+  includeRepairShops: z.boolean().default(true),
+});
+
 export const submitQuotationSchema = z.object({
   supplierListingId: z.string().uuid().optional().nullable(),
   offeredPartTitle: z.string().trim().min(3).max(180),

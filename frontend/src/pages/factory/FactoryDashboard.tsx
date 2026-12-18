@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ClipboardList, FileText, LayoutDashboard, PackageCheck, Plus, Search } from 'lucide-react';
+import { AlertCircle, ClipboardList, FileText, LayoutDashboard, PackageCheck, Plus, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import {
   Button,
@@ -21,11 +22,13 @@ const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
   { id: 'search', label: 'Spare-Part Search', icon: <Search className="w-4 h-4" /> },
   { id: 'requests', label: 'Create Request & Quotes', icon: <ClipboardList className="w-4 h-4" /> },
+  { id: 'sos', label: 'SOS Broadcast', icon: <AlertCircle className="w-4 h-4 text-red-600" /> },
   { id: 'orders', label: 'Orders & Tracking', icon: <PackageCheck className="w-4 h-4" /> },
 ];
 
 export const FactoryDashboard: React.FC = () => {
   const [activeNav, setActiveNav] = useState('overview');
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [listings, setListings] = useState<SupplierListing[]>([]);
@@ -137,7 +140,17 @@ export const FactoryDashboard: React.FC = () => {
   };
 
   return (
-    <DashboardLayout navItems={NAV_ITEMS} activeNav={activeNav} onSelectNav={setActiveNav}>
+    <DashboardLayout
+      navItems={NAV_ITEMS}
+      activeNav={activeNav}
+      onSelectNav={(id) => {
+        if (id === 'sos') {
+          navigate('/sos');
+          return;
+        }
+        setActiveNav(id);
+      }}
+    >
       <PageHeading
         eyebrow="FACTORY MAINTENANCE PORTAL"
         title="Spare-Part Discovery & Procurement"
