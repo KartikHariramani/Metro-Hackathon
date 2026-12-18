@@ -234,7 +234,7 @@ export const BorrowPage: React.FC = () => {
                             {loan.loan_number} • {loan.lenderOrgName || 'Lender'}
                           </div>
                           {overdue && (
-                            <div className="text-xs font-bold text-rose-600 mt-1">OVERDUE — replace immediately</div>
+                            <div className="text-xs font-bold text-red-600 mt-1">OVERDUE — replace immediately</div>
                           )}
                         </div>
                         <div className="text-right">

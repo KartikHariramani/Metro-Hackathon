@@ -79,9 +79,9 @@ export const StatCard: React.FC<{
   icon?: React.ReactNode;
 }> = ({ label, value, tone = 'white', icon }) => {
   const toneClass = {
-    white: 'bg-white',
-    blue: 'bg-blue-50/70',
-    pink: 'bg-pink-50/70',
+    white: 'bg-[var(--color-surface)]',
+    blue: 'bg-[var(--color-accent)]',
+    pink: 'bg-[var(--color-accent)]',
     green: 'bg-emerald-50/70',
   }[tone];
 
@@ -112,9 +112,9 @@ export const ContentCard: React.FC<{
   className?: string;
 }> = ({ category, title, subtitle, action, tone = 'white', children, className = '' }) => {
   const bg = {
-    white: 'bg-white',
-    blue: 'bg-blue-50/50',
-    pink: 'bg-pink-50/40',
+    white: 'bg-[var(--color-surface)]',
+    blue: 'bg-[var(--color-accent)]',
+    pink: 'bg-[var(--color-accent)]',
   }[tone];
 
   return (
@@ -170,6 +170,14 @@ export const Button: React.FC<
     </button>
   );
 };
+
+export const PrimaryButton: React.FC<
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'sm' | 'md'; loading?: boolean }
+> = (props) => <Button variant="primary" {...props} />;
+
+export const SecondaryButton: React.FC<
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'sm' | 'md'; loading?: boolean }
+> = (props) => <Button variant="secondary" {...props} />;
 
 export const SearchBar: React.FC<{
   value: string;

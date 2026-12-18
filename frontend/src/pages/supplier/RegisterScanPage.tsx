@@ -334,7 +334,7 @@ export const RegisterScanPage: React.FC = () => {
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : item.confidence_score >= 0.4
                                   ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-rose-100 text-rose-800'
+                                  : 'bg-red-50 text-red-700'
                             }`}>
                               Confidence {Math.round(Number(item.confidence_score) * 100)}%
                             </span>

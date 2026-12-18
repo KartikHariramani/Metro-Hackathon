@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   CheckCircle2,
   Cog,
@@ -9,6 +10,7 @@ import {
   Factory,
   Gauge,
   Headphones,
+  MapPin,
   Package,
   Search,
   ShieldCheck,
@@ -20,12 +22,12 @@ import {
 type FilterTab = 'all' | 'factory' | 'supplier' | 'driver';
 
 const SECTORS = [
-  { title: 'Bearings & Power Transmission', icon: <Cog className="w-4 h-4 text-white" />, bg: 'from-slate-800 to-blue-950', tag: 'SKF • FAG • NSK' },
-  { title: 'Motors & Industrial Drives', icon: <Zap className="w-4 h-4 text-white" />, bg: 'from-blue-950 to-slate-900', tag: 'Siemens • ABB' },
-  { title: 'Valves & Hydraulics', icon: <Gauge className="w-4 h-4 text-white" />, bg: 'from-slate-900 to-sky-950', tag: 'Bosch • Eaton' },
-  { title: 'Sensors & Automation', icon: <Cpu className="w-4 h-4 text-white" />, bg: 'from-sky-950 to-slate-900', tag: 'Omron • Schneider' },
-  { title: 'Belts, Chains & Conveyors', icon: <Wrench className="w-4 h-4 text-white" />, bg: 'from-slate-800 to-slate-950', tag: 'Fenner • Gates' },
-  { title: 'Pumps & Compressors', icon: <Factory className="w-4 h-4 text-white" />, bg: 'from-blue-900 to-slate-950', tag: 'Kirloskar • KSB' },
+  { title: 'Bearings & Power Transmission', icon: <Cog className="w-4 h-4 text-white" />, bg: 'from-[#0F172A] to-blue-950', tag: 'Bearings & Shafts' },
+  { title: 'Motors & Industrial Drives', icon: <Zap className="w-4 h-4 text-white" />, bg: 'from-blue-950 to-[#0F172A]', tag: 'AC/DC & VFD Drives' },
+  { title: 'Valves & Hydraulics', icon: <Gauge className="w-4 h-4 text-white" />, bg: 'from-[#0F172A] to-blue-900', tag: 'Solenoid & Flow' },
+  { title: 'Sensors & Automation', icon: <Cpu className="w-4 h-4 text-white" />, bg: 'from-blue-900 to-[#0F172A]', tag: 'Proximity & PLC' },
+  { title: 'Belts, Chains & Conveyors', icon: <Wrench className="w-4 h-4 text-white" />, bg: 'from-slate-800 to-[#0F172A]', tag: 'Power Transmission' },
+  { title: 'Pumps & Compressors', icon: <Factory className="w-4 h-4 text-white" />, bg: 'from-[#0F172A] to-slate-800', tag: 'Fluid Systems' },
 ];
 
 const WORKFLOW_ITEMS = [
@@ -44,90 +46,132 @@ export const LandingPage: React.FC = () => {
     activeTab === 'all' ? WORKFLOW_ITEMS : WORKFLOW_ITEMS.filter((w) => w.role === activeTab);
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
-      {/* Top Navy Navigation */}
-      <header className="sticky top-0 z-40 bg-[#0B1B34] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-md bg-orange-500 flex items-center justify-center">
-              <Wrench className="w-5 h-5 text-white" />
-            </div>
-            <div className="leading-tight">
-              <span className="font-bold text-lg tracking-tight text-white">UdyogMitra</span>
-              <span className="ml-2 text-[11px] font-semibold text-orange-400">उद्योगमित्र</span>
-            </div>
-          </Link>
-
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-200">
-            <a href="#home" className="hover:text-orange-400 transition-colors">Home</a>
-            <a href="#about" className="hover:text-orange-400 transition-colors">About</a>
-            <a href="#categories" className="hover:text-orange-400 transition-colors">Spare Parts</a>
-            <a href="#how-it-works" className="hover:text-orange-400 transition-colors">How It Works</a>
-            <a href="#stakeholders" className="hover:text-orange-400 transition-colors">Partners</a>
-            <Link to="/login" className="hover:text-orange-400 transition-colors">Login</Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="lg:hidden text-sm font-medium text-slate-200 hover:text-white">
-              Login
-            </Link>
-            <Link
-              to="/register"
-              className="px-5 py-2 rounded bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors shadow-sm"
-            >
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Banner */}
+    <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text-primary)]">
+      {/* Framed Atmospheric Hero — Unified Deep Navy & Royal Blue Palette */}
       <section
         id="home"
-        className="relative bg-[#0B1B34] text-white pt-20 pb-32 px-4 sm:px-6 overflow-hidden"
+        className="relative bg-[#0F172A] text-white p-4 sm:p-8 lg:p-10 pb-28 sm:pb-32 overflow-hidden"
       >
         <div
-          className="absolute inset-0 opacity-20"
+          className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 20% 30%, #1D4ED8 0%, transparent 50%), radial-gradient(circle at 80% 70%, #F97316 0%, transparent 45%)',
+              'radial-gradient(circle at 18% 25%, rgba(29, 78, 216, 0.45) 0%, transparent 52%), radial-gradient(circle at 78% 72%, rgba(59, 130, 246, 0.25) 0%, transparent 48%)',
           }}
         />
-        <div className="relative max-w-4xl mx-auto text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400 mb-3">
-            Your Industrial Supply &amp; Logistics Partner
-          </p>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight uppercase">
-            Your Industrial <span className="text-orange-500">Needs</span>, Connected in{' '}
-            <span className="text-orange-500">One Place</span>
-          </h1>
-          <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Find nearby spare parts, connect with trusted local suppliers, and get faster deliveries
-            through intelligent route-based logistics.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link
-              to="/register?role=factory"
-              className="inline-flex items-center gap-2 px-7 py-3 rounded bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition-colors shadow-md"
-            >
-              <Search className="w-4 h-4" />
-              Find Spare Parts
+
+        <div className="relative max-w-7xl mx-auto rounded-[2rem] border border-white/20 bg-white/[0.03] backdrop-blur-md p-6 sm:p-10 lg:p-12 shadow-2xl">
+          <header className="flex items-center justify-between gap-4 pb-10">
+            <Link to="/" className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-700 flex items-center justify-center shadow-lg shadow-blue-700/30">
+                <Wrench className="w-4 h-4 text-white" />
+              </div>
+              <div className="leading-tight">
+                <span className="font-bold text-base tracking-tight text-white">UdyogMitra</span>
+                <span className="ml-2 text-[11px] font-medium text-blue-300">उद्योगमित्र</span>
+              </div>
             </Link>
-            <Link
-              to="/register?role=supplier"
-              className="inline-flex items-center gap-2 px-7 py-3 rounded border border-white/40 hover:border-orange-400 hover:text-orange-300 text-white font-semibold text-sm transition-colors"
-            >
-              Become a Supplier
-            </Link>
+
+            <nav className="hidden lg:flex items-center gap-8 text-xs font-medium tracking-wide text-slate-300">
+              <a href="#home" className="hover:text-white transition-colors">Home</a>
+              <a href="#about" className="hover:text-white transition-colors">About</a>
+              <a href="#categories" className="hover:text-white transition-colors">Spare Parts</a>
+              <a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a>
+              <a href="#stakeholders" className="hover:text-white transition-colors">Partners</a>
+              <Link to="/login" className="hover:text-white transition-colors">Login</Link>
+            </nav>
+
+            <div className="flex items-center gap-3">
+              <Link to="/login" className="lg:hidden text-xs font-medium text-slate-200 hover:text-white">
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="px-5 py-2.5 rounded-full bg-white text-[#0F172A] hover:bg-blue-700 hover:text-white text-xs font-bold transition-colors shadow-sm"
+              >
+                Get Started
+              </Link>
+            </div>
+          </header>
+
+          <div className="max-w-3xl pt-2 pb-12">
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-light tracking-tight leading-[1.03] text-white">
+              Industrial
+              <br />
+              <span className="text-blue-400 font-normal">Supply</span>
+              <br />
+              Connected.
+            </h1>
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pt-4">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-8 max-w-xl">
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xs">
+                Find nearby spare parts, connect with trusted local suppliers, and get faster
+                deliveries through intelligent route-based logistics.
+              </p>
+              <div className="shrink-0">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-blue-300">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>RLS &amp; OTP Secured</span>
+                </div>
+                <div className="text-[11px] text-slate-400">verified industrial network</div>
+              </div>
+            </div>
+
+            <div className="w-full lg:w-[360px] rounded-2xl bg-[#0B1324]/80 backdrop-blur-xl border border-white/15 p-6 shadow-2xl space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-base font-semibold text-white">Route-Matched Dispatch</div>
+                  <div className="text-xs text-slate-400 mt-0.5">Illustrative Corridor Architecture</div>
+                </div>
+                <Link
+                  to="/register?role=supplier"
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-blue-700 flex items-center justify-center text-white transition-colors"
+                  title="Become a Supplier"
+                >
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Discovery</div>
+                  <div className="font-medium text-white mt-0.5 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-blue-400" /> PostGIS Radius
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Inventory</div>
+                  <div className="font-medium text-white mt-0.5">Atomic Lock</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Verification</div>
+                  <div className="font-medium text-slate-200 mt-0.5">6-Digit OTP</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Priority</div>
+                  <div className="font-medium text-blue-300 mt-0.5">SOS Broadcast</div>
+                </div>
+              </div>
+
+              <Link
+                to="/register?role=factory"
+                className="w-full py-3 rounded-full bg-blue-700 hover:bg-blue-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-lg shadow-blue-700/25"
+              >
+                <Search className="w-4 h-4" />
+                Find Spare Parts
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Overlapping 3-Pillar Feature Strip */}
       <section className="relative z-20 -mt-16 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto bg-white rounded-lg shadow-xl border border-slate-100 border-b-4 border-b-orange-500 grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+        <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 border-b-4 border-b-blue-700 grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100">
           <div className="p-7 text-center">
-            <div className="w-11 h-11 rounded bg-orange-500 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-blue-700 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-700/20">
               <Award className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-slate-900">Fast Part Discovery</h3>
@@ -136,7 +180,7 @@ export const LandingPage: React.FC = () => {
             </p>
           </div>
           <div className="p-7 text-center">
-            <div className="w-11 h-11 rounded bg-orange-500 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-blue-700 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-700/20">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-slate-900">Trusted Network</h3>
@@ -145,7 +189,7 @@ export const LandingPage: React.FC = () => {
             </p>
           </div>
           <div className="p-7 text-center">
-            <div className="w-11 h-11 rounded bg-orange-500 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+            <div className="w-11 h-11 rounded-xl bg-blue-700 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-700/20">
               <Headphones className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-slate-900">Route-Matched Logistics</h3>
@@ -159,51 +203,45 @@ export const LandingPage: React.FC = () => {
       {/* About / Problem & Solution Split Section */}
       <section id="about" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <div className="relative">
-            <div className="rounded-xl bg-[#0B1B34] text-white p-8 shadow-xl border-l-4 border-orange-500 space-y-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-orange-400 font-bold">
-                    Live Corridor Example
-                  </div>
-                  <div className="text-lg font-bold mt-1">Hingna MIDC → MIHAN SEZ</div>
+          <div className="rounded-2xl bg-[#0F172A] text-white p-8 shadow-[4px_4px_0px_0px_#1D4ED8] border border-slate-800 space-y-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div>
+                <div className="text-xs uppercase tracking-wider text-blue-400 font-bold">
+                  Zero-Fleet Emergency Logistics
                 </div>
-                <span className="px-3 py-1 rounded-full bg-orange-500/20 text-orange-300 text-xs font-semibold">
-                  Production Stopping
-                </span>
+                <div className="text-lg font-bold mt-1">Built for Industrial Clusters</div>
               </div>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="p-4 rounded-lg bg-white/5 border border-white/10">
-                  <div className="text-slate-400 text-xs">Component</div>
-                  <div className="font-semibold mt-1">SKF 6205-2RS Bearing</div>
-                </div>
-                <div className="p-4 rounded-lg bg-white/5 border border-white/10">
-                  <div className="text-slate-400 text-xs">Matched Detour</div>
-                  <div className="font-semibold text-emerald-400 mt-1">+4.2 km • 11 min</div>
-                </div>
+              <span className="px-3 py-1 rounded-full bg-blue-700/30 text-blue-200 text-xs font-semibold">
+                Real-Time
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                <div className="text-slate-400 text-xs">Stock Freshness</div>
+                <div className="font-semibold mt-1">Verified Timestamps</div>
               </div>
-              <div className="text-xs text-slate-300 leading-relaxed">
-                Instead of waiting hours for a dedicated courier, UdyogMitra pairs the order with a
-                verified pickup van already heading toward Butibori via MIHAN.
+              <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                <div className="text-slate-400 text-xs">Chain of Custody</div>
+                <div className="font-semibold text-emerald-400 mt-1">Dual OTP Handoff</div>
               </div>
             </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Every order reserves supplier stock atomically and pairs with a verified driver whose
+              active journey passes within your acceptable detour window.
+            </p>
           </div>
 
           <div>
-            <div className="text-sm font-semibold text-orange-500 mb-1">
+            <div className="text-sm font-semibold text-blue-700 mb-1">
               Welcome to UdyogMitra • उद्योगमित्र
             </div>
             <h2 className="text-3xl font-bold text-slate-900 leading-snug">
               Always Powering Your Factory Uptime With Local Supply
             </h2>
             <p className="mt-4 text-sm text-slate-600 leading-relaxed">
-              When a bearing, sensor, belt, motor, or valve fails, unplanned line stoppages cost
-              lakhs. Often the exact spare part is available a few kilometres away—but discovering it
-              and arranging urgent transport takes hours.
-            </p>
-            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-              UdyogMitra unifies spare-part discovery, transparent supplier quotations, and
-              route-matched local delivery in one reliable industrial platform.
+              When a bearing, sensor, belt, motor, or valve fails, unplanned line stoppages halt
+              production. Often the exact spare part is available a few kilometres away—but
+              discovering it and arranging urgent transport takes hours.
             </p>
             <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
               {[
@@ -213,7 +251,7 @@ export const LandingPage: React.FC = () => {
                 'Role-based access for Factories, Suppliers & Drivers',
               ].map((point) => (
                 <li key={point} className="flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-700 shrink-0" />
                   <span>{point}</span>
                 </li>
               ))}
@@ -223,21 +261,21 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 6-Card Industrial Categories Grid */}
-      <section id="categories" className="py-16 px-4 sm:px-6 bg-slate-50 border-y border-slate-200">
+      <section id="categories" className="py-16 px-4 sm:px-6 bg-white border-y border-slate-200">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-10">
             <h2 className="text-3xl font-bold text-slate-900">Industrial Spare Categories</h2>
-            <div className="w-12 h-1 bg-orange-500 mx-auto mt-3 rounded-full" />
+            <div className="w-12 h-1 bg-blue-700 mx-auto mt-3 rounded-full" />
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {SECTORS.map((sec) => (
               <Link
                 key={sec.title}
                 to="/register?role=factory"
-                className="group bg-white rounded-lg overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
+                className="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.14)] hover:shadow-[4px_4px_0px_0px_#1D4ED8] transition-all"
               >
-                <div className={`h-36 bg-gradient-to-br ${sec.bg} p-5 flex flex-col justify-between text-white`}>
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-orange-300">
+                <div className={`h-32 bg-gradient-to-br ${sec.bg} p-5 flex flex-col justify-between text-white`}>
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-blue-300">
                     {sec.tag}
                   </span>
                   <span className="text-xs text-slate-300 group-hover:text-white transition-colors">
@@ -245,7 +283,7 @@ export const LandingPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-4 flex items-center gap-3 bg-white">
-                  <div className="w-8 h-8 rounded bg-orange-500 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-blue-700 flex items-center justify-center shrink-0">
                     {sec.icon}
                   </div>
                   <span className="font-semibold text-sm text-slate-900">{sec.title}</span>
@@ -257,7 +295,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Mid-Page Navy CTA Banner */}
-      <section className="bg-[#0B1B34] text-white py-12 px-4 sm:px-6">
+      <section className="bg-[#0F172A] text-white py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl font-bold">
@@ -269,7 +307,7 @@ export const LandingPage: React.FC = () => {
           </div>
           <Link
             to="/register"
-            className="px-6 py-3 rounded bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm shrink-0 transition-colors"
+            className="px-6 py-3 rounded-full bg-blue-700 hover:bg-blue-600 text-white font-semibold text-sm shrink-0 transition-colors"
           >
             Get Started Now
           </Link>
@@ -280,7 +318,7 @@ export const LandingPage: React.FC = () => {
       <section id="how-it-works" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-slate-900">How UdyogMitra Works</h2>
-          <div className="w-12 h-1 bg-orange-500 mx-auto mt-3 rounded-full" />
+          <div className="w-12 h-1 bg-blue-700 mx-auto mt-3 rounded-full" />
           <p className="text-sm text-slate-500 mt-3">
             Filter the end-to-end industrial workflow by stakeholder role.
           </p>
@@ -296,10 +334,10 @@ export const LandingPage: React.FC = () => {
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`px-5 py-2 rounded text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`px-5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                 activeTab === key
-                  ? 'bg-[#0B1B34] text-white border-[#0B1B34]'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-orange-500'
+                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                  : 'bg-white text-slate-700 border-slate-300 hover:border-blue-700'
               }`}
             >
               {label}
@@ -311,10 +349,10 @@ export const LandingPage: React.FC = () => {
           {filteredWorkflow.map((item) => (
             <div
               key={item.step}
-              className="p-6 rounded-lg bg-white border border-slate-200 border-t-4 border-t-orange-500 shadow-sm"
+              className="p-6 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-blue-700 shadow-sm"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-xs font-bold text-orange-600">STEP {item.step}</span>
+                <span className="font-mono text-xs font-bold text-blue-700">STEP {item.step}</span>
                 <span className="text-[11px] uppercase font-semibold text-slate-400">{item.role}</span>
               </div>
               <h3 className="font-bold text-slate-900">{item.title}</h3>
@@ -325,32 +363,32 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Three Stakeholder Cards */}
-      <section id="stakeholders" className="py-16 px-4 sm:px-6 bg-slate-50 border-t border-slate-200">
+      <section id="stakeholders" className="py-16 px-4 sm:px-6 bg-white border-t border-slate-200">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-3 gap-6">
           {[
             {
-              icon: <Factory className="w-7 h-7 text-orange-500" />,
+              icon: <Factory className="w-7 h-7 text-blue-700" />,
               title: 'For Factories',
-              points: ['Search nearby verified stock', 'Broadcast urgent & critical RFQs', 'Track live OTP-verified delivery'],
+              points: ['Search nearby verified stock', 'Broadcast urgent & SOS RFQs', 'Track live OTP-verified delivery'],
               to: '/register?role=factory',
               cta: 'Register Factory',
             },
             {
-              icon: <Package className="w-7 h-7 text-orange-500" />,
+              icon: <Package className="w-7 h-7 text-blue-700" />,
               title: 'For Suppliers',
               points: ['Publish stock with freshness alerts', 'Receive real-time local requests', 'Fulfil orders without own fleet'],
               to: '/register?role=supplier',
               cta: 'Become a Supplier',
             },
             {
-              icon: <Truck className="w-7 h-7 text-orange-500" />,
+              icon: <Truck className="w-7 h-7 text-blue-700" />,
               title: 'For Drivers',
               points: ['Publish planned travel routes', 'Accept low-detour paid trips', 'Earn on existing journeys'],
               to: '/register?role=driver',
               cta: 'Join as Driver',
             },
           ].map((s) => (
-            <div key={s.title} className="bg-white p-7 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div key={s.title} className="bg-[var(--color-background)] p-7 rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.14)] flex flex-col justify-between">
               <div>
                 {s.icon}
                 <h3 className="text-xl font-bold text-slate-900 mt-4">{s.title}</h3>
@@ -365,7 +403,7 @@ export const LandingPage: React.FC = () => {
               </div>
               <Link
                 to={s.to}
-                className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-orange-600 hover:text-orange-700"
+                className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800"
               >
                 {s.cta} <ArrowRight className="w-4 h-4" />
               </Link>
@@ -375,10 +413,10 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#071224] text-slate-400 py-8 px-4 sm:px-6 text-xs">
+      <footer className="bg-[#0F172A] text-slate-400 py-8 px-4 sm:px-6 text-xs">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-white font-semibold">
-            <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
             UdyogMitra (उद्योगमित्र) — Your Industrial Supply &amp; Logistics Partner
           </div>
           <span>© {new Date().getFullYear()} UdyogMitra • React, Express &amp; Supabase PostgreSQL</span>
