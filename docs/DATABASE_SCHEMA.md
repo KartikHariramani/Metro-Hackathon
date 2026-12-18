@@ -20,7 +20,20 @@
 13. **`payments`** — Payment intent/invoice tracking.
 14. **`audit_logs`** — Immutable admin/security action log.
 
-## 2. Concurrency & Security
+## 2. Extended Feature Tables (`003`–`008`) & RLS (`009`)
+15. **`sos_broadcasts`** (`003`) — Emergency production-stopping part broadcasts.
+16. **`sos_responses`** (`003`) — Supplier/factory `"yes_have_it"` / `"no_dont_have_it"` replies.
+17. **`sos_notification_log`** (`003`) — WhatsApp/SMS blast audit log.
+18. **`driver_locations`** (`004`) — Latest GPS ping per driver for active deliveries.
+19. **`delivery_location_pings`** (`004`) — Ping history for route/ETA replay.
+20. **`register_scans`** (`005`) — Supplier handwritten register/Excel scan batches.
+21. **`borrow_loans`** (`006`) — Inter-factory emergency spare-part borrow-and-replace loans.
+22. **`corridor_relays`** (`007`) — Multi-leg corridor relay jobs.
+23. **`corridor_relay_legs`** (`007`) — Individual courier/commuter relay legs.
+24. **`referrals`** (`008`) — Stakeholder referral tracking.
+25. **`referral_rewards`** (`008`) — Referral reward ledger.
+
+## 3. Concurrency & Security
 - **Stock Reservation:** Executed via PostgreSQL `SECURITY DEFINER` function `atomic_decrement_stock(p_listing_id, p_qty)` checking `stock_quantity >= p_qty`.
 - **Delivery Assignment:** Atomic conditional `UPDATE deliveries ... WHERE id = $1 AND assigned_driver_id IS NULL`.
-- **Row Level Security (RLS):** Enabled on all 14 tables in `002_rls_policies.sql` using `auth.uid()`, `current_user_role()`, and `current_user_org_id()`.
+- **Row Level Security (RLS):** Enabled on all 25 tables across `002_rls_policies.sql` and `009_rls_new_tables.sql` using `auth.uid()`, `current_user_role()`, and `current_user_org_id()`.

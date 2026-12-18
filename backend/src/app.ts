@@ -5,6 +5,7 @@ import path from 'path';
 import { env } from './config/env';
 import { isSupabaseConfigured } from './config/supabase';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { requireAuth } from './middleware/auth';
 import { uploadsStaticPath } from './middleware/upload';
 import authRoutes from './routes/v1/auth.routes';
 import usersRoutes from './routes/v1/users.routes';
@@ -33,19 +34,27 @@ app.use(helmet());
 app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 
-app.use(uploadsStaticPath, express.static(path.join(process.cwd(), 'uploads')));
+app.use(uploadsStaticPath, requireAuth, express.static(path.join(process.cwd(), 'uploads')));
+
+const healthPayload = () => ({
+  success: true,
+  message: 'UdyogMitra Supabase API healthy',
+  data: {
+    status: 'healthy',
+    service: 'udyogmitra-backend',
+    environment: env.NODE_ENV,
+    database: 'supabase-postgresql',
+    supabaseConfigured: isSupabaseConfigured(),
+    timestamp: new Date().toISOString(),
+  },
+});
+
+app.get('/health', (_req, res) => {
+  res.json(healthPayload());
+});
 
 app.get('/api/v1/health', (_req, res) => {
-  res.json({
-    success: true,
-    message: 'UdyogMitra Supabase API healthy',
-    data: {
-      service: 'udyogmitra-backend',
-      database: 'supabase-postgresql',
-      supabaseConfigured: isSupabaseConfigured(),
-      timestamp: new Date().toISOString(),
-    },
-  });
+  res.json(healthPayload());
 });
 
 app.use('/api/v1/auth', authRoutes);
