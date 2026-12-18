@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "jest --runInBand --forceExit"
+    "test": "jest --runInBand --forceExit",
+    "seed": "tsx src/scripts/seed.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
