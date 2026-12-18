@@ -352,6 +352,7 @@ export const LandingPage: React.FC = () => {
               title: 'For Factories',
               points: ['Search nearby verified stock', 'Broadcast urgent & SOS RFQs', 'Track live OTP-verified delivery'],
               to: '/register?role=factory',
+              loginTo: '/login?role=factory',
               cta: 'Register Factory',
             },
             {
@@ -359,6 +360,7 @@ export const LandingPage: React.FC = () => {
               title: 'For Suppliers',
               points: ['Publish stock with freshness alerts', 'Receive real-time local requests', 'Fulfil orders without own fleet'],
               to: '/register?role=supplier',
+              loginTo: '/login?role=supplier',
               cta: 'Become a Supplier',
             },
             {
@@ -366,6 +368,7 @@ export const LandingPage: React.FC = () => {
               title: 'For Drivers',
               points: ['Publish planned travel routes', 'Accept low-detour paid trips', 'Earn on existing journeys'],
               to: '/register?role=driver',
+              loginTo: '/login?role=driver',
               cta: 'Join as Driver',
             },
           ].map((s) => (
@@ -382,12 +385,20 @@ export const LandingPage: React.FC = () => {
                   ))}
                 </ul>
               </div>
-              <Link
-                to={s.to}
-                className="mt-6 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800"
-              >
-                {s.cta} <ArrowRight className="w-4 h-4" />
-              </Link>
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <Link
+                  to={s.to}
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-800"
+                >
+                  {s.cta} <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to={s.loginTo}
+                  className="text-xs font-semibold text-slate-600 hover:text-blue-700 transition-colors"
+                >
+                  Sign in
+                </Link>
+              </div>
             </div>
           ))}
         </div>
