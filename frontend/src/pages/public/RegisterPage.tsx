@@ -19,6 +19,16 @@ export const RegisterPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const pwChecks = [
+    password.length >= 8,
+    /[A-Z]/.test(password),
+    /[a-z]/.test(password),
+    /[0-9]/.test(password),
+  ];
+  const pwScore = pwChecks.filter(Boolean).length;
+  const pwLabel = pwScore <= 1 ? 'Weak' : pwScore <= 3 ? 'Fair' : 'Strong';
+  const pwColor = pwScore <= 1 ? 'bg-red-500' : pwScore <= 3 ? 'bg-amber-500' : 'bg-emerald-500';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -42,7 +52,7 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-[5px_5px_0px_0px_#1D4ED8] p-8 space-y-6">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-900/5 p-6 sm:p-8 space-y-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center">
             <Wrench className="w-5 h-5 text-white" />
@@ -81,6 +91,22 @@ export const RegisterPage: React.FC = () => {
           </FormField>
           <FormField label="Password (min 8 chars, upper, lower, digit)">
             <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" />
+            {password.length > 0 && (
+              <div className="mt-2 space-y-1">
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[0, 1, 2, 3].map((idx) => (
+                    <div
+                      key={idx}
+                      className={`h-1.5 rounded-full transition-colors ${idx < pwScore ? pwColor : 'bg-slate-200'}`}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Strength: <strong className="text-slate-700">{pwLabel}</strong></span>
+                  <span>8+ chars • A-Z • a-z • 0-9</span>
+                </div>
+              </div>
+            )}
           </FormField>
           <Button type="submit" loading={loading} className="w-full">Register &amp; Continue</Button>
         </form>

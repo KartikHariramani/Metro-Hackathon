@@ -24,6 +24,8 @@ import registerScansRoutes from './routes/v1/registerScans.routes';
 import borrowLoansRoutes from './routes/v1/borrowLoans.routes';
 import corridorRelayRoutes from './routes/v1/corridorRelay.routes';
 import referralsRoutes from './routes/v1/referrals.routes';
+import disputesRoutes from './routes/v1/disputes.routes';
+import reviewsRoutes from './routes/v1/reviews.routes';
 
 const app = express();
 
@@ -63,6 +65,8 @@ app.use('/api/v1/register-scans', registerScansRoutes);
 app.use('/api/v1/borrow', borrowLoansRoutes);
 app.use('/api/v1/corridor', corridorRelayRoutes);
 app.use('/api/v1/referrals', referralsRoutes);
+app.use('/api/v1/disputes', disputesRoutes);
+app.use('/api/v1/reviews', reviewsRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
 app.use(notFoundHandler);

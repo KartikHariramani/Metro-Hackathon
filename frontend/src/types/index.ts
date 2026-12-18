@@ -26,16 +26,26 @@ export interface SupplierListing {
   id: string;
   title: string;
   part_number: string;
+  alternate_part_numbers?: string[];
   brand: string;
   category: string;
   condition: string;
   unit_price: number;
   stock_quantity: number;
   package_weight_kg: number;
+  is_active?: boolean;
+  moderation_status?: 'approved' | 'flagged' | 'removed';
   last_stock_confirmed_at: string;
   freshnessStatus?: 'fresh' | 'aging' | 'stale';
   distanceKm?: number | null;
-  organisations?: { name: string; city: string; industrial_zone?: string };
+  organisations?: {
+    id?: string;
+    name: string;
+    city: string;
+    industrial_zone?: string;
+    avg_rating?: number;
+    fulfilment_rate_pct?: number;
+  };
 }
 
 export interface PartRequest {
@@ -57,11 +67,30 @@ export interface Quotation {
   offered_part_title: string;
   offered_part_number: string;
   offered_brand: string;
+  is_alternative_part?: boolean;
   unit_price: number;
   quantity_available: number;
   estimated_prep_minutes: number;
+  notes?: string;
   status: string;
-  organisations?: { name: string; city: string; avg_rating: number };
+  organisations?: {
+    id?: string;
+    name: string;
+    city: string;
+    industrial_zone?: string;
+    avg_rating: number;
+    fulfilment_rate_pct?: number;
+  };
+}
+
+export interface OrderDeliverySummary {
+  id: string;
+  status: string;
+  pickup_zone_label: string;
+  dropoff_zone_label: string;
+  assigned_driver_id: string | null;
+  pickup_otp_plain?: string | null;
+  delivery_otp_plain?: string | null;
 }
 
 export interface Order {
@@ -70,13 +99,36 @@ export interface Order {
   item_snapshot: {
     title: string;
     partNumber: string;
+    brand?: string;
     quantity: number;
     unitPrice: number;
   };
-  pricing: { totalAmount: number };
+  pricing: { totalAmount: number; partsSubtotal?: number; deliveryFee?: number };
   urgency: UrgencyLevel;
   status: string;
+  reported_downtime_saved_minutes?: number | null;
+  delivery?: OrderDeliverySummary | null;
   created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface DriverRouteItem {
+  id: string;
+  origin_address: string;
+  destination_address: string;
+  departure_time: string;
+  estimated_arrival_time: string;
+  max_detour_km: number;
+  available_weight_kg: number;
+  status: string;
 }
 
 export interface DriverProfile {
@@ -84,6 +136,7 @@ export interface DriverProfile {
   vehicle_type: string;
   vehicle_registration_no: string;
   max_weight_kg: number;
+  is_available?: boolean;
   verification_status: VerificationStatus;
   rating_avg: number;
   completed_deliveries_count: number;

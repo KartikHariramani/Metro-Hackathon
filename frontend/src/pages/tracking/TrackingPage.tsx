@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
-import { Truck, MapPin, Clock, User, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, Truck, MapPin, User, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { DashboardLayout } from '../../layouts/DashboardLayout';
 import {
   Button,
@@ -16,6 +17,7 @@ import {
 import { api } from '../../services/api';
 import { getAccessToken } from '../../services/api';
 import { DeliveryTracking } from '../../types';
+import { DeliveryPipelineAnimation } from '../../components/ui/DeliveryPipelineAnimation';
 
 const STATUS_ORDER: string[] = [
   'matching',
@@ -87,6 +89,8 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
 
 export const TrackingPage: React.FC = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const deliveryId = String(id ?? '');
   const [tracking, setTracking] = useState<DeliveryTracking | null>(null);
   const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number; recordedAt: string } | null>(
@@ -199,7 +203,12 @@ export const TrackingPage: React.FC = () => {
       <PageHeading
         eyebrow="LIVE DELIVERY TRACKING"
         title="Order on the Way"
-        subtitle="Follow your spare part from pickup to your factory gate."
+        subtitle={`${tracking.delivery.pickup_zone_label} → ${tracking.delivery.dropoff_zone_label}`}
+        action={
+          <Button size="sm" variant="secondary" onClick={() => navigate(`/${user?.role || 'factory'}`)}>
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Dashboard
+          </Button>
+        }
       />
 
       {notice && (
@@ -207,6 +216,15 @@ export const TrackingPage: React.FC = () => {
           <MapPin className="w-4 h-4" /> {notice}
         </div>
       )}
+
+      <div className="mb-6">
+        <DeliveryPipelineAnimation
+          status={tracking.delivery.status}
+          partName={tracking.order?.item_snapshot?.title}
+          etaLabel={etaMinutes != null ? `${etaMinutes} min ETA` : undefined}
+          theme="light"
+        />
+      </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
@@ -220,15 +238,15 @@ export const TrackingPage: React.FC = () => {
                 const icon = STATUS_ICONS[status];
                 return (
                   <div key={status} className="relative pl-10">
-                    <div className="absolute left-2 top-2 w-3 h-3 rounded-full border-2 transition-colors duration-300">
-                      {current ? (
-                        <div className="bg-blue-600 border-blue-600 animate-pulse" />
-                      ) : done ? (
-                        <div className="bg-emerald-600 border-emerald-600" />
-                      ) : (
-                        <div className="bg-transparent border-slate-300" />
-                      )}
-                    </div>
+                    <div
+                      className={`absolute left-1.5 top-2.5 w-3.5 h-3.5 rounded-full border-2 transition-colors duration-300 ${
+                        current
+                          ? 'bg-blue-600 border-blue-600 animate-pulse ring-4 ring-blue-100'
+                          : done
+                            ? 'bg-emerald-600 border-emerald-600'
+                            : 'bg-white border-slate-300'
+                      }`}
+                    />
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-8 h-8 rounded-full flex items-center justify-center border-2 ${
@@ -277,16 +295,16 @@ export const TrackingPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50">
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Latitude</div>
-                  <div className="font-mono text-lg font-bold text-slate-900">
+                  <div className="font-mono text-base sm:text-lg font-bold text-slate-900 break-all">
                     {liveLocation?.lat?.toFixed(6) ?? tracking.location?.lat?.toFixed(6) ?? '—'}
                   </div>
                 </div>
                 <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50">
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Longitude</div>
-                  <div className="font-mono text-lg font-bold text-slate-900">
+                  <div className="font-mono text-base sm:text-lg font-bold text-slate-900 break-all">
                     {liveLocation?.lng?.toFixed(6) ?? tracking.location?.lng?.toFixed(6) ?? '—'}
                   </div>
                 </div>
@@ -363,12 +381,12 @@ export const TrackingPage: React.FC = () => {
             </div>
           </ContentCard>
 
-          <ContentCard category="ACTIONS" title="Driver Actions" tone="blue">
+          <ContentCard category="ACTIONS" title="Chain of Custody" tone="blue">
             <p className="text-xs text-slate-600 mb-3">
-              The driver will call on arrival. Keep the delivery OTP ready for handoff.
+              Keep your 6-digit OTP ready for verified supplier pickup and factory gate handoff.
             </p>
-            <Button variant="secondary" className="w-full" disabled>
-              Call Driver (coming soon)
+            <Button variant="secondary" className="w-full" onClick={() => navigate(`/${user?.role || 'factory'}`)}>
+              View Orders &amp; OTPs
             </Button>
           </ContentCard>
         </div>

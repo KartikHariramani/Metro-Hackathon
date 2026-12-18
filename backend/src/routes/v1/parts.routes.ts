@@ -9,7 +9,18 @@ import { sendSuccess } from '../../utils/response';
 import { AppError } from '../../utils/AppError';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new AppError(400, 'INVALID_FILE_TYPE', 'Only JPEG, PNG, and WEBP images are supported'));
+    }
+  },
+});
 
 function computeFreshnessStatus(confirmedAt: string): 'fresh' | 'aging' | 'stale' {
   const ageHours = (Date.now() - new Date(confirmedAt).getTime()) / (1000 * 60 * 60);
@@ -87,13 +98,18 @@ router.post(
       if (ocrResult.suggestedPartNumber) {
         const { data } = await supabaseAdmin
           .from('supplier_listings')
-          .select('*')
+          .select('*, organisations!inner(id, name, city, industrial_zone, avg_rating, fulfilment_rate_pct, verification_status)')
           .eq('is_active', true)
           .eq('is_deleted', false)
+          .eq('moderation_status', 'approved')
+          .eq('organisations.verification_status', 'verified')
           .gt('stock_quantity', 0)
           .ilike('part_number', `%${ocrResult.suggestedPartNumber}%`)
           .limit(5);
-        matchingListings = data || [];
+        matchingListings = (data || []).map((item: Record<string, any>) => ({
+          ...item,
+          freshnessStatus: computeFreshnessStatus(item.last_stock_confirmed_at),
+        }));
       }
 
       sendSuccess(res, { ...ocrResult, matchingListings });

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  ArrowUpRight,
   Award,
   CheckCircle2,
   Cog,
@@ -18,6 +17,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
+import { DeliveryPipelineAnimation } from '../../components/ui/DeliveryPipelineAnimation';
 
 type FilterTab = 'all' | 'factory' | 'supplier' | 'driver';
 
@@ -50,7 +50,7 @@ export const LandingPage: React.FC = () => {
       {/* Framed Atmospheric Hero — Unified Deep Navy & Royal Blue Palette */}
       <section
         id="home"
-        className="relative bg-[#0F172A] text-white p-4 sm:p-8 lg:p-10 pb-28 sm:pb-32 overflow-hidden"
+        className="relative bg-[#0F172A] text-white p-3 sm:p-8 lg:p-10 pb-24 sm:pb-32 overflow-hidden"
       >
         <div
           className="absolute inset-0 pointer-events-none"
@@ -60,15 +60,15 @@ export const LandingPage: React.FC = () => {
           }}
         />
 
-        <div className="relative max-w-7xl mx-auto rounded-[2rem] border border-white/20 bg-white/[0.03] backdrop-blur-md p-6 sm:p-10 lg:p-12 shadow-2xl">
-          <header className="flex items-center justify-between gap-4 pb-10">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-700 flex items-center justify-center shadow-lg shadow-blue-700/30">
+        <div className="relative max-w-7xl mx-auto rounded-3xl sm:rounded-[2rem] border border-white/20 bg-white/[0.03] backdrop-blur-md p-4 sm:p-10 lg:p-12 shadow-2xl">
+          <header className="flex items-center justify-between gap-3 pb-8 sm:pb-10">
+            <Link to="/" className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-blue-700 flex items-center justify-center shrink-0 shadow-lg shadow-blue-700/30">
                 <Wrench className="w-4 h-4 text-white" />
               </div>
-              <div className="leading-tight">
+              <div className="leading-tight truncate">
                 <span className="font-bold text-base tracking-tight text-white">UdyogMitra</span>
-                <span className="ml-2 text-[11px] font-medium text-blue-300">उद्योगमित्र</span>
+                <span className="hidden sm:inline ml-2 text-[11px] font-medium text-blue-300">उद्योगमित्र</span>
               </div>
             </Link>
 
@@ -81,87 +81,68 @@ export const LandingPage: React.FC = () => {
               <Link to="/login" className="hover:text-white transition-colors">Login</Link>
             </nav>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <Link to="/login" className="lg:hidden text-xs font-medium text-slate-200 hover:text-white">
                 Login
               </Link>
               <Link
                 to="/register"
-                className="px-5 py-2.5 rounded-full bg-white text-[#0F172A] hover:bg-blue-700 hover:text-white text-xs font-bold transition-colors shadow-sm"
+                className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-[#0F172A] hover:bg-blue-700 hover:text-white text-xs font-bold transition-colors shadow-sm"
               >
                 Get Started
               </Link>
             </div>
           </header>
 
-          <div className="max-w-3xl pt-2 pb-12">
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-light tracking-tight leading-[1.03] text-white">
-              Industrial
-              <br />
-              <span className="text-blue-400 font-normal">Supply</span>
-              <br />
-              Connected.
-            </h1>
-          </div>
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-8 items-center pt-1 sm:pt-2">
+            <div className="lg:col-span-6 space-y-6 sm:space-y-7">
+              <h1 className="text-4xl sm:text-6xl lg:text-[4.25rem] font-light tracking-tight leading-[1.05] text-white">
+                Industrial
+                <br />
+                <span className="text-blue-400 font-normal">Supply</span>
+                <br />
+                Connected.
+              </h1>
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pt-4">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-8 max-w-xl">
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xs">
-                Find nearby spare parts, connect with trusted local suppliers, and get faster
-                deliveries through intelligent route-based logistics.
-              </p>
-              <div className="shrink-0">
-                <div className="flex items-center gap-1.5 text-sm font-semibold text-blue-300">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>RLS &amp; OTP Secured</span>
+              <div className="flex flex-col sm:flex-row sm:items-end gap-5 sm:gap-6">
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xs">
+                  Find nearby spare parts, connect with trusted local suppliers, and get faster
+                  deliveries through intelligent route-based logistics.
+                </p>
+                <div className="shrink-0">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-blue-300">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>RLS &amp; OTP Secured</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">verified industrial network</div>
                 </div>
-                <div className="text-[11px] text-slate-400">verified industrial network</div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
+                <Link
+                  to="/register?role=factory"
+                  className="px-6 py-3 rounded-full bg-blue-700 hover:bg-blue-600 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 shadow-lg shadow-blue-700/30"
+                >
+                  <Search className="w-4 h-4" />
+                  Find Spare Parts
+                </Link>
+                <Link
+                  to="/register?role=driver"
+                  className="px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all"
+                >
+                  <Truck className="w-4 h-4 text-blue-300" />
+                  Join as Driver
+                </Link>
               </div>
             </div>
 
-            <div className="w-full lg:w-[360px] rounded-2xl bg-[#0B1324]/80 backdrop-blur-xl border border-white/15 p-6 shadow-2xl space-y-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-base font-semibold text-white">Route-Matched Dispatch</div>
-                  <div className="text-xs text-slate-400 mt-0.5">Illustrative Corridor Architecture</div>
-                </div>
-                <Link
-                  to="/register?role=supplier"
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-blue-700 flex items-center justify-center text-white transition-colors"
-                  title="Become a Supplier"
-                >
-                  <ArrowUpRight className="w-4 h-4" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Discovery</div>
-                  <div className="font-medium text-white mt-0.5 flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-blue-400" /> PostGIS Radius
-                  </div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Inventory</div>
-                  <div className="font-medium text-white mt-0.5">Atomic Lock</div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Verification</div>
-                  <div className="font-medium text-slate-200 mt-0.5">6-Digit OTP</div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Priority</div>
-                  <div className="font-medium text-blue-300 mt-0.5">SOS Broadcast</div>
-                </div>
-              </div>
-
-              <Link
-                to="/register?role=factory"
-                className="w-full py-3 rounded-full bg-blue-700 hover:bg-blue-600 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-lg shadow-blue-700/25"
-              >
-                <Search className="w-4 h-4" />
-                Find Spare Parts
-              </Link>
+            <div className="lg:col-span-6 w-full">
+              <DeliveryPipelineAnimation
+                autoPlay
+                theme="dark"
+                partName="SKF 6205-2RS Bearing"
+                etaLabel="42 min ETA"
+              />
             </div>
           </div>
         </div>
@@ -203,7 +184,7 @@ export const LandingPage: React.FC = () => {
       {/* About / Problem & Solution Split Section */}
       <section id="about" className="py-20 px-4 sm:px-6 max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <div className="rounded-2xl bg-[#0F172A] text-white p-8 shadow-[4px_4px_0px_0px_#1D4ED8] border border-slate-800 space-y-6">
+          <div className="rounded-2xl bg-[#0F172A] text-white p-8 shadow-xl shadow-slate-900/15 border border-slate-800 space-y-6">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
                 <div className="text-xs uppercase tracking-wider text-blue-400 font-bold">
@@ -215,7 +196,7 @@ export const LandingPage: React.FC = () => {
                 Real-Time
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="p-4 rounded-xl bg-white/5 border border-white/10">
                 <div className="text-slate-400 text-xs">Stock Freshness</div>
                 <div className="font-semibold mt-1">Verified Timestamps</div>
@@ -272,7 +253,7 @@ export const LandingPage: React.FC = () => {
               <Link
                 key={sec.title}
                 to="/register?role=factory"
-                className="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.14)] hover:shadow-[4px_4px_0px_0px_#1D4ED8] transition-all"
+                className="group bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 transition-all duration-200"
               >
                 <div className={`h-32 bg-gradient-to-br ${sec.bg} p-5 flex flex-col justify-between text-white`}>
                   <span className="text-[11px] font-mono uppercase tracking-wider text-blue-300">
@@ -349,7 +330,7 @@ export const LandingPage: React.FC = () => {
           {filteredWorkflow.map((item) => (
             <div
               key={item.step}
-              className="p-6 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-blue-700 shadow-sm"
+              className="p-6 rounded-2xl bg-white border border-slate-200 border-t-4 border-t-blue-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="font-mono text-xs font-bold text-blue-700">STEP {item.step}</span>
@@ -388,7 +369,7 @@ export const LandingPage: React.FC = () => {
               cta: 'Join as Driver',
             },
           ].map((s) => (
-            <div key={s.title} className="bg-[var(--color-background)] p-7 rounded-2xl border border-slate-200 shadow-[4px_4px_0px_0px_rgba(29,78,216,0.14)] flex flex-col justify-between">
+            <div key={s.title} className="bg-[var(--color-background)] p-7 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between">
               <div>
                 {s.icon}
                 <h3 className="text-xl font-bold text-slate-900 mt-4">{s.title}</h3>
