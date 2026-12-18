@@ -30,8 +30,15 @@ import reviewsRoutes from './routes/v1/reviews.routes';
 
 const app = express();
 
+const allowedOrigins = env.CLIENT_ORIGIN.split(',').map((s) => s.trim());
+if (env.NODE_ENV !== 'production') {
+  for (const devOrigin of ['http://localhost:5173', 'http://localhost:5174']) {
+    if (!allowedOrigins.includes(devOrigin)) allowedOrigins.push(devOrigin);
+  }
+}
+
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 
 app.use(uploadsStaticPath, requireAuth, express.static(path.join(process.cwd(), 'uploads')));
